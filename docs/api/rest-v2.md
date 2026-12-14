@@ -1,5 +1,5 @@
 # ADEGA — REST API v2 contract (draft)
-2026-12-14. Base `/api/v2`. JSON UTF-8. All dates in UTC epoch seconds. IDs opaque. Authentication uses `Authorization: Bearer <token>` for native clients. Network deployment requires TLS. No credentials in query strings. Implemented below means source exists, not yet deployed. The loopback Flask adapter is not yet runtime-tested.
+2026-12-14. Base `/api/v2`. JSON UTF-8. All dates in UTC epoch seconds. IDs opaque. Authentication uses `Authorization: Bearer <token>` for native clients. Network deployment requires TLS. No credentials in query strings. Implemented below means source exists, not yet deployed. Identity login/logout were manually validated on Windows by the project developer. The developer confirmed v0.4 validation on Windows. v0.5 HTTP tests must be rerun there.
 
 ## Implemented identity slice
 | Method | Path | Auth | Result |
@@ -14,19 +14,30 @@ Login body for new device: `{"account":"owner","password":"<password>","device_l
 
 Errors: `{"error":{"code":"UNAUTHENTICATED"}}`. 400 malformed payload; 401 invalid credentials/session; 403 forbidden; 409 conflict; 429 rate limited. Flask HTTP errors use HTTP_<status>. No secrets returned in errors. 409 SESSION_ACTIVE is returned only after valid credentials and device proof where applicable. 8 KiB request limit. No CORS enabled. `Cache-Control: no-store`. Development rate limit is global and in-memory; production policy pending.
 
+## Implemented control slice (v0.3-dev, permanent accounts only)
+| Method | Path | Semantics |
+|---|---|---|
+| GET | /status | Bearer; current lease role/generation/deadline or null; in_control flag |
+| POST | /control/acquire | Bearer; no body; explicit acquire or Owner preemption; 409 CONTROL_BUSY for Admin vs Owner |
+| POST | /control/heartbeat | Bearer; JSON {"generation":1}; renew matching lease, capped by session expiry |
+| POST | /control/release | Bearer; JSON {"generation":1}; current holder only; return empty control state |
+
+All successful control calls return 200 with `controller` (null or object with role, generation, deadline), `in_control` and `heartbeat_interval` (10 seconds). Heartbeat/release reject stale leases with 409 STALE_CONTROL; invalid generation gets 400 INVALID_GENERATION. Deadline 30 seconds; repeated acquire while already holding does not renew or generate another lease. Expiry is enforced on access and by a periodic watchdog in v0.5. Startup invalidates prior lease. Guest delegation, non-holder revocation and monotonic live-input timing remain planned. No new SQL migration. Existing identity session and database remain intact. One development process only.
+
+## Implemented remote preview (v0.4-dev)
+`POST /actions` with bearer token and JSON `{"generation":1,"action":"pointer.move","args":{"dx":12,"dy":-3}}` returns `{"status":"accepted","mode":"simulation","action":"pointer.move","generation":1,"executed":false}`. A successful response means validation and inert dispatch only. The caller must be the current permanent-account controller. See remote-engine.md for the full allowlist. Simulation performs no Linux operations. Power commands, drag and WebSocket are not implemented. In v0.5 the default health reports version 0.5-dev, scope identity-control-preview and mode simulation. The control endpoints retain their previous contract.
+
+## Linux pilot (v0.5-dev)
+Explicit `serve --linux-pilot` enables an X11/PipeWire adapter only in a local graphical Linux session, under a non-root account. Health reports scope `identity-control-linux-pilot` and mode `linux-pilot`. Action responses include `dispatch: dispatched` (subprocess succeeded; `executed: true`, not proof of GUI effect) or `dispatch: launched` (`executed: false`, process started but GUI not verified). 503 adapter errors omit command arguments. No automatic retries. The one-second watchdog expires leases even without requests. No continuous held input, drag, production TLS or network binding. See `linux-pilot.md`.
+
 ## Planned endpoints (not implemented)
 | Method | Path | Permission / semantics |
 |---|---|---|
-| GET | /status | authenticated; current controller, gathering, capabilities; minimal guest view |
 | GET | /devices | permanent account, own devices |
 | DELETE | /devices/{id} | own registered device; revoke sessions and leases |
 | POST | /auth/reconnect | trusted device proof; never silently replace different active device |
-| POST | /control/acquire | Owner/Admin; available lease or permitted preemption; 409 otherwise |
-| POST | /control/release | holder or authorised revoker |
-| POST | /control/heartbeat | current lease and generation; renew watchdog |
 | POST | /control/request | eligible guest, no lease granted automatically |
 | POST | /control/requests/{id}/approve | Owner/Admin within hierarchy; explicit delegation |
-| POST | /actions | authenticated current controller; allowlisted action, generation and validated args |
 | POST | /gatherings | Owner/Admin; one active gathering |
 | POST | /gatherings/{id}/end | Owner/Admin; atomic end, idempotent |
 | PATCH | /gatherings/{id}/party | Owner/Admin; enabled boolean |
