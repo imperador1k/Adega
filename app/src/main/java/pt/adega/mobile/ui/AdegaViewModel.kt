@@ -62,6 +62,16 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private val endpointPrefs = application.getSharedPreferences("adega_endpoint", android.content.Context.MODE_PRIVATE)
+    var sensitivity by mutableStateOf(endpointPrefs.getFloat("sensitivity", 1.75f).coerceIn(.5f, 4f))
+        private set
+    var haptics by mutableStateOf(endpointPrefs.getBoolean("haptics", true))
+        private set
+    fun adjustSensitivity(value: Float) { sensitivity = value.coerceIn(.5f, 4f) }
+    fun saveSensitivity() { endpointPrefs.edit().putFloat("sensitivity", sensitivity).apply() }
+    fun changeHaptics(value: Boolean) {
+        haptics = value
+        endpointPrefs.edit().putBoolean("haptics", value).apply()
+    }
     var lanAddress by mutableStateOf(endpointPrefs.getString("address", LanAddress.DEFAULT) ?: LanAddress.DEFAULT)
         private set
     private var repository = AdegaRepository(PilotConnection.WIFI, lanAddress)
@@ -85,13 +95,17 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         val current = lanAddress
         state = state.copy(message = "A procurar a ADEGA na rede local…", error = false)
         runRequest(quiet = true, work = {
+            var rejectedCertificate = false
             fun verify(address: String): Boolean {
                 val candidate = AdegaRepository(PilotConnection.WIFI, address)
                 return try { candidate.verifyKiosk(); true }
+                catch (_: javax.net.ssl.SSLException) { rejectedCertificate = true; false }
                 catch (_: Exception) { false }
                 finally { candidate.closeInput() }
             }
-            if (!forceSearch && verify(current)) current else discovery.find(::verify)
+            val verified = if (!forceSearch && verify(current)) current else discovery.find(::verify)
+            if (verified == null && rejectedCertificate) throw javax.net.ssl.SSLException("TLS")
+            verified
         }, success = { address ->
             if (address == null) {
                 state = state.copy(message = "ADEGA não encontrada. Confirma a rede ou indica o endereço manualmente.", error = true)
@@ -102,11 +116,12 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
                     endpointPrefs.edit().putString("address", address).apply()
                     repository = AdegaRepository(connection, address)
                 }
-                state = state.copy(message = "ADEGA encontrada: $address · Ligação verificada.", error = false)
+                state = state.copy(message = "ADEGA encontrada. Identidade verificada.", error = false)
                 if (foreground && hasSavedSession) restoreSaved()
             }
         }, failure = {
-            state = state.copy(message = "Descoberta indisponível. Podes indicar o endereço manualmente.", error = true)
+            if (it is javax.net.ssl.SSLException) handleFailure(it)
+            else state = state.copy(message = "Descoberta indisponível. Podes indicar o endereço manualmente.", error = true)
         })
     }
     var connection by mutableStateOf(PilotConnection.WIFI)
@@ -283,9 +298,9 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
             "CONTROL_BUSY" -> "O comando está ocupado por outro utilizador."
             "STALE_CONTROL" -> "Perdeste o controlo. Atualiza o estado."
             "FORBIDDEN" -> "O anfitrião retirou a autorização ou não tens permissão. Volta à área Social."
-            "UNSUPPORTED_SERVER" -> "É necessário o Core 0.6-dev (WebSocket) em modo linux-pilot. Confirma o modo de ligação e o servidor."
+            "UNSUPPORTED_SERVER" -> "O servidor não é compatível. Confirma a versão da ADEGA com o anfitrião."
             null -> if (e is javax.net.ssl.SSLException) "Falha TLS. Confirma o certificado da ADEGA, o endereço e a data do dispositivo." else "Falha de comunicação. Confirma o servidor e atualiza o estado."
-            else -> "Pedido recusado ($code)."
+            else -> "O servidor recusou o pedido. Atualiza o estado antes de repetir."
         }
         state = state.copy(control = null, pendingSwitch = null, message = message, error = true)
     }
@@ -384,8 +399,8 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         "INVALID_SOCIAL_TEXT" -> "Verifica o texto introduzido."
         "UNAUTHENTICATED" -> "O acesso terminou ou foi revogado."
         "HTTP_404" -> "Atualiza o servidor para a versão Social."
-        null -> "Falha de comunicação. Atualiza antes de repetir a operação."
-        else -> "Pedido recusado (${(e as? ApiFailure)?.code})."
+        null -> if (e is javax.net.ssl.SSLException) "Não foi possível confirmar a identidade da ADEGA. Verifica a rede e o certificado." else "Falha de comunicação. Atualiza antes de repetir a operação."
+        else -> "Não foi possível concluir o pedido. Atualiza o convívio."
     }
     fun logout() {
         val current = token ?: return

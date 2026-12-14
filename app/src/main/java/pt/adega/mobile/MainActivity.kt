@@ -25,7 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import pt.adega.mobile.ui.AdegaScreen
-import pt.adega.mobile.ui.AdegaTheme
+import pt.adega.mobile.ui.theme.AdegaTheme
+import pt.adega.mobile.ui.NetworkPermission
 import pt.adega.mobile.ui.AdegaViewModel
 
 class MainActivity : ComponentActivity() {
@@ -64,17 +65,7 @@ class MainActivity : ComponentActivity() {
                         !debug -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text("Versão de desenvolvimento indisponível.")
                         }
-                        !networkAllowed -> Column(
-                            Modifier.fillMaxSize().padding(24.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text("Acesso à rede local", style = MaterialTheme.typography.headlineSmall)
-                            Text("A ADEGA precisa de comunicar com o servidor local. Autoriza o acesso para continuar. Se a autorização tiver sido bloqueada, consulta as permissões da app nas definições do Android.", modifier = Modifier.padding(vertical = 16.dp))
-                            Button(onClick = { permissionLauncher.launch(localPermission) }) {
-                                Text("Permitir acesso à rede local")
-                            }
-                        }
+                        !networkAllowed -> NetworkPermission { permissionLauncher.launch(localPermission) }
                         else -> AdegaScreen(model)
                     }
                 }
