@@ -2,17 +2,22 @@
 import argparse
 import getpass
 import os
+from contextlib import nullcontext
 from pathlib import Path
 from .identity import IdentityService, ApiError
 from .control import ControlManager
 from .remote import RemoteEngine
 from .watchdog import LeaseWatchdog
 from .linux_adapter import LinuxAdapter
+from .social import SocialService
+from .music_catalog import MusicCatalog, authorized_search
 
 
-def create_app(service, adapter=None):
+def create_app(service, adapter=None, websocket=False):
     from flask import Flask, request, jsonify
     from werkzeug.exceptions import HTTPException
+    social=SocialService(service,adapter)
+    catalog=MusicCatalog()
     control=ControlManager(service)
     remote=RemoteEngine(control, adapter)
     app=Flask(__name__)
@@ -32,11 +37,13 @@ def create_app(service, adapter=None):
         value=request.headers.get('Authorization','')
         return value[7:] if value.startswith('Bearer ') else None
     @app.get('/api/v2/health')
-    def health(): return jsonify(status='ok',version='0.5-dev',scope='identity-control-linux-pilot' if adapter is not None else 'identity-control-preview',mode='linux-pilot' if adapter is not None else 'simulation')
+    def health(): return jsonify(status='ok',music_catalog=True,trusted_device_resume=True,social=True,guest_delegation=True,guest_remote=getattr(service,'guest_remote_enabled',False),version='0.6-dev' if websocket else '0.5-dev',input_transport='websocket' if websocket else 'rest',scope='identity-control-linux-pilot' if adapter is not None else 'identity-control-preview',mode='linux-pilot' if adapter is not None else 'simulation')
     @app.post('/api/v2/auth/login')
     def login(): return jsonify(service.login(request.get_json()))
     @app.get('/api/v2/auth/me')
     def me(): return jsonify(service.me(token()))
+    @app.post('/api/v2/auth/resume')
+    def resume(): return jsonify(service.resume(request.get_json()))
     @app.post('/api/v2/auth/logout')
     def logout():
         service.logout(token()); return '',204
@@ -52,10 +59,30 @@ def create_app(service, adapter=None):
     def release(): return jsonify(control.release(token(),request.get_json()))
     @app.post('/api/v2/actions')
     def actions(): return jsonify(remote.execute(token(),request.get_json()))
+    @app.get('/api/v2/social')
+    def social_state(): return jsonify(social.snapshot(token()))
+    @app.post('/api/v2/social/start')
+    def social_start(): return jsonify(social.start(token(),request.get_json()))
+    @app.post('/api/v2/social/host')
+    def social_host(): return jsonify(social.host_action(token(),request.get_json()))
+    @app.post('/api/v2/social/request')
+    def social_request(): return jsonify(social.request_access(request.get_json()))
+    @app.post('/api/v2/social/redeem')
+    def social_redeem(): return jsonify(social.redeem(request.get_json()))
+    @app.post('/api/v2/social/guest/logout')
+    def social_logout():
+        social.guest_logout(token()); return '',204
+    @app.post('/api/v2/social/music')
+    def social_music(): return jsonify(social.music(token(),request.get_json()))
+    @app.post('/api/v2/social/guest/action')
+    def guest_action(): return jsonify(social.guest_action(token(),request.get_json()))
+    @app.post('/api/v2/social/catalog/search')
+    def catalog_search(): return jsonify(authorized_search(social,catalog,token(),request.get_json()))
     return app
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('command',choices=['init','serve']); parser.add_argument('--db',type=Path,default=Path.home()/'.adega-dev'/'identity.sqlite3'); parser.add_argument('--linux-pilot',action='store_true'); args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('command',choices=['init','serve']); parser.add_argument('--db',type=Path,default=Path.home()/'.adega-dev'/'identity.sqlite3'); parser.add_argument('--linux-pilot',action='store_true'); parser.add_argument('--websocket',action='store_true'); args=parser.parse_args()
+    if args.websocket and args.command != 'serve': parser.error('--websocket requires serve')
     if args.linux_pilot and args.command != 'serve': parser.error('--linux-pilot requires serve')
     if os.name=='posix': os.umask(0o077)
     service=IdentityService(args.db)
@@ -75,7 +102,9 @@ def main():
         control.reset_on_startup()
         watchdog=LeaseWatchdog(control).start()
         try:
-            create_app(service,adapter).run(host='127.0.0.1',port=8766,debug=False,use_reloader=False)
+            from .ws_input import running_input
+            with (running_input(service,adapter) if args.websocket else nullcontext()):
+                create_app(service,adapter,websocket=args.websocket).run(host='127.0.0.1',port=8766,debug=False,use_reloader=False)
         finally:
             watchdog.close()
             control.reset_on_startup()

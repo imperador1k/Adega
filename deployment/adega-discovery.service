@@ -1,0 +1,17 @@
+[Unit]
+Description=ADEGA local discovery v0.10
+After=adega-kiosk-core.service adega-kiosk-tls.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+WorkingDirectory=%h/adega-pilot-v06
+ExecStart=%h/adega-pilot-v06/.venv/bin/python %h/adega-pilot-v06/discovery.py
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+UMask=0077
+UnsetEnvironment=DISPLAY XAUTHORITY WAYLAND_DISPLAY
+
+[Install]
+WantedBy=default.target

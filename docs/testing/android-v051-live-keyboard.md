@@ -1,0 +1,7 @@
+# ADEGA Mobile v0.5.1 — Live keyboard synchronization
+
+The v0.5 dialog waited for `TextFieldValue.composition == null`. Some Android IMEs hold provisional words until focus is lost. Enter was disabled during composition. v0.5.1 mirrors both provisional and committed changes through the existing ordered input queue. A repeated commit with identical text sends nothing. Candidate corrections produce suffix backspaces and text. Enter queues any final edit and Return atomically, resets the local transcript and replaces the editor instance to discard late callbacks from the previous IME. The local transcript represents queued input, not confirmed remote document state. No backend changes, no change to the touchpad.
+
+## Physical acceptance
+
+Focus a new empty document in Mousepad or another text editor on the Acer. Open the keyboard in ADEGA and type `adega` slowly without spaces or closing the dialog. Each update should arrive while the dialog remains open. Type a space, accents and digits; try a candidate replacement, Backspace, Enter (while composing and when empty), then a second line. Close and reopen; the local transcript is intentionally empty, and new input is appended at the remote cursor. Test with the installed Android keyboard. Avoid passwords and shell commands. Timing depends on IME events and the HTTP queue; exact key-by-key timing and all Unicode input are not guaranteed. Remote cursor must remain at the end of the mirrored input; this is not remote document synchronization. On network failure, pending input is discarded rather than replayed.

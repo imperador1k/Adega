@@ -1,0 +1,16 @@
+[Unit]
+Description=ADEGA kiosk tls supervisor v0.9.8
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+WorkingDirectory=%h/adega-pilot-v06
+ExecStart=%h/adega-pilot-v06/.venv/bin/python %h/adega-pilot-v06/autonomous.py tls
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
+UMask=0077
+UnsetEnvironment=DISPLAY XAUTHORITY WAYLAND_DISPLAY
+
+[Install]
+WantedBy=default.target

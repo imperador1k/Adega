@@ -1,0 +1,18 @@
+{
+  "policies": {
+    "WebsiteFilter": {
+      "Block": ["<all_urls>"],
+      "Exceptions": [
+        "https://*.youtube.com/*",
+        "https://*.rtp.pt/*",
+        "https://www.radio-browser.info/*",
+        "https://opto.sic.pt/*",
+        "https://tviplayer.iol.pt/*"
+      ]
+    },
+    "DisableDeveloperTools": true,
+    "BlockAboutConfig": true,
+    "BlockAboutProfiles": true,
+    "BlockAboutSupport": true
+  }
+}

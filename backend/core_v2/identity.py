@@ -10,6 +10,7 @@ from pathlib import Path
 
 ITERATIONS = 600_000
 SESSION_TTL = 8 * 3600
+RESUME_GRACE = 30 * 24 * 3600
 SCHEMA = Path(__file__).resolve().parents[1] / 'migrations' / '001_initial.sql'
 
 class ApiError(Exception):
@@ -130,6 +131,42 @@ class IdentityService:
             result={'session_id':sid,'access_token':token,'expires_at':now+SESSION_TTL,'device_id':device_id,'role':fresh['role'],'display_name':fresh['display_name']}
             if new_credential: result['device_credential']=new_credential
             return result
+
+    def resume(self, data):
+        """Renew only the most recent, naturally expired session of a trusted device.
+
+        A revoked/signed-out session cannot be resurrected. Never take over
+        another device automatically. The old token and device secret are both required.
+        """
+        if not isinstance(data, dict): raise ApiError(400,'INVALID_REQUEST')
+        sid, token, device_id, credential = (data.get(k) for k in ('session_id','access_token','device_id','device_credential'))
+        if not all(isinstance(v,str) and 1<=len(v)<=128 for v in (sid,token,device_id,credential)):
+            raise ApiError(400,'INVALID_REQUEST')
+        with self.transaction() as db:
+            now=int(self.clock())
+            row=db.execute("""SELECT s.*, s.rowid AS sequence, a.role, a.display_name,
+                a.status AS account_status, d.credential_verifier, d.revoked_at
+                FROM sessions s JOIN accounts a ON a.id=s.account_id
+                JOIN devices d ON d.id=s.device_id AND d.account_id=a.id
+                WHERE s.id=? AND s.device_id=?""",(sid,device_id)).fetchone()
+            if (not row or row['account_status']!='ACTIVE' or row['revoked_at'] is not None
+                or not hmac.compare_digest(row['token_verifier'],verifier(token))
+                or not hmac.compare_digest(row['credential_verifier'],verifier(credential))
+                or row['status'] not in ('ACTIVE','EXPIRED')
+                or not row['expires_at']<=now<row['expires_at']+RESUME_GRACE):
+                raise ApiError(401,'RESUME_DENIED')
+            if db.execute('SELECT 1 FROM sessions WHERE account_id=? AND rowid>? LIMIT 1', (row['account_id'],row['sequence'])).fetchone():
+                raise ApiError(401,'RESUME_DENIED')
+            self.expire(db,now)
+            if db.execute("SELECT 1 FROM sessions WHERE account_id=? AND status='ACTIVE'",(row['account_id'],)).fetchone():
+                raise ApiError(401,'RESUME_DENIED')
+            new_sid=secrets.token_hex(16); new_token=secrets.token_urlsafe(32)
+            new_credential=secrets.token_urlsafe(32)
+            db.execute('UPDATE devices SET credential_verifier=? WHERE id=?',(verifier(new_credential),device_id))
+            db.execute("INSERT INTO sessions VALUES (?,?,?,NULL,?,'ACTIVE',?,?,NULL,NULL)", (new_sid,row['account_id'],device_id,verifier(new_token),now,now+SESSION_TTL))
+            self.audit(db,row['account_id'],'SESSION_RESUME',new_sid)
+            return {'session_id':new_sid,'access_token':new_token,'expires_at':now+SESSION_TTL,
+                'device_id':device_id,'device_credential':new_credential,'role':row['role'],'display_name':row['display_name']}
 
     def authenticated(self, db, token):
         if not isinstance(token,str) or not 1<=len(token)<=128: raise ApiError(401,'UNAUTHENTICATED')

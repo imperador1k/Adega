@@ -1,0 +1,22 @@
+import pt.adega.mobile.domain.*
+fun main() {
+    val q = RemoteInputQueue(4)
+    q.move(2.0,3.0); q.move(4.0,5.0)
+    check(q.take() == RemoteInput.Move(6.0,8.0))
+    check(!q.pending)
+    q.move(5.0,0.0); check(q.enqueue(listOf(RemoteInput.Click("left"), RemoteInput.Click("left")))); q.move(7.0,0.0)
+    check(q.take() == RemoteInput.Move(5.0,0.0)); check(q.take() == RemoteInput.Click("left")); check(q.take() == RemoteInput.Click("left")); check(q.take() == RemoteInput.Move(7.0,0.0))
+    q.scroll(2); q.scroll(-1); check(q.take() == RemoteInput.Scroll(1))
+    q.move(900.0,-900.0); check(q.take() == RemoteInput.Move(200.0,-200.0))
+    check(q.enqueue(List(4) { RemoteInput.Key("Return") })); check(!q.enqueue(listOf(RemoteInput.Key("BackSpace")))); q.clear(); check(!q.pending)
+    check(keyboardDelta("", "Olá") == listOf(RemoteInput.Text("Olá")))
+    check(keyboardDelta("abc", "ab") == listOf(RemoteInput.Key("BackSpace")))
+    check(keyboardDelta("ola", "olá") == listOf(RemoteInput.Key("BackSpace"), RemoteInput.Text("á")))
+    check(keyboardDelta("abc", "abc") == emptyList<RemoteInput>())
+    check(keyboardDelta("", "x\ny") == null)
+    check(keyboardDelta("", "x".repeat(257)) == null)
+    check(keyboardDelta("", "a b") == listOf(RemoteInput.Text("a b")))
+    check(keyboardDelta("", "\u00a0") == null)
+    q.enqueue(listOf(RemoteInput.Text("a"),RemoteInput.Key("BackSpace"),RemoteInput.Text("b"))); check(q.take() == RemoteInput.Text("a")); check(q.take() == RemoteInput.Key("BackSpace")); check(q.take() == RemoteInput.Text("b"))
+    println("23 input queue and keyboard checks passed")
+}

@@ -60,7 +60,11 @@ class RemoteEngine:
         # This is intentionally a small loopback pilot, not a high-rate input transport.
         with self.control.identity.transaction() as db:
             user, _, _ = self.control._require(db,token,g)
-            if user['role'] not in ('OWNER','ADMIN'): raise ApiError(403,'FORBIDDEN')
+            if user['role'] == 'GUEST':
+                if action not in ('pointer.move','pointer.click','pointer.scroll','keyboard.text','keyboard.key','app.home'):
+                    raise ApiError(403,'FORBIDDEN')
+            elif user['role'] not in ('OWNER','ADMIN'):
+                raise ApiError(403,'FORBIDDEN')
             result = self.adapter.dispatch(action,args)
         if getattr(self.adapter, "mode", None) == "linux-pilot":
             return {"status":"accepted","mode":"linux-pilot","action":action,"generation":g,"executed":result == "dispatched", "dispatch":result}

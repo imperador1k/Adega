@@ -13,12 +13,13 @@ data class MobileState(
     val message: String = "",
     val error: Boolean = false,
     val pointerSending: Boolean = false,
-    val pointerAccepted: Long = 0
+    val pointerAccepted: Long = 0,
+    val pointerLatencyMs: Long? = null
 ) {
     val canTrackPointer: Boolean get() = identity != null && control?.inControl == true && control.controller != null
     val canSend: Boolean get() = identity != null && !busy && control?.inControl == true && control.controller != null
     val canAcquire: Boolean get() = identity != null && !busy && control != null && !control.inControl &&
-        (control.controller == null || identity.role == "OWNER" && control.controller.role == "ADMIN")
+        (control.controller == null || identity.role == "OWNER" && control.controller.role in setOf("ADMIN", "GUEST") || identity.role == "ADMIN" && control.controller.role == "GUEST")
 }
 
 data class EntertainmentApp(val id: String, val title: String, val subtitle: String)

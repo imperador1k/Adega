@@ -4,15 +4,48 @@ No desktop effects. Database transactions serialize identity and lease changes.
 An eventual input executor must fence validation AND dispatch together.
 """
 import secrets
-from .identity import ApiError
+from .identity import ApiError, verifier
 
 LEASE_TTL = 30
 HEARTBEAT_INTERVAL = 10
 
 
+GUEST_REMOTE = 'REMOTE_CONTROL'
+
+
+def enable_guest_remote(identity):
+    # Additive, idempotent extension; existing permission CHECK stays unchanged.
+    # Only the dedicated kiosk entrypoint calls this in production.
+    with identity.transaction() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS guest_remote_grants (
+            guest_access_id TEXT PRIMARY KEY NOT NULL REFERENCES guest_access(id))""")
+    identity.guest_remote_enabled = True
+
+
 class ControlManager:
     def __init__(self, identity):
         self.identity = identity
+
+    def _actor(self, db, token):
+        try:
+            return self.identity.authenticated(db, token)
+        except ApiError as exc:
+            if exc.code != 'UNAUTHENTICATED' or not getattr(self.identity, 'guest_remote_enabled', False):
+                raise
+        if not isinstance(token, str) or not 1 <= len(token) <= 128:
+            raise ApiError(401, 'UNAUTHENTICATED')
+        now = int(self.identity.clock())
+        row = db.execute("""SELECT s.*, 'GUEST' AS role, ga.display_name
+            FROM sessions s JOIN guest_access ga ON ga.id=s.guest_access_id
+            JOIN gatherings g ON g.id=ga.gathering_id
+            WHERE s.token_verifier=? AND s.status='ACTIVE' AND s.expires_at>?
+            AND ga.revoked_at IS NULL AND (ga.expires_at IS NULL OR ga.expires_at>?)
+            AND g.ended_at IS NULL""", (verifier(token), now, now)).fetchone()
+        if row is None:
+            raise ApiError(401, 'UNAUTHENTICATED')
+        if not db.execute('SELECT 1 FROM guest_remote_grants WHERE guest_access_id=?', (row['guest_access_id'],)).fetchone():
+            raise ApiError(403, 'FORBIDDEN')
+        return row
 
     def _end(self, db, lease, now, reason, actor=None):
         db.execute('UPDATE control_leases SET ended_at=?,end_reason=? WHERE generation=? AND ended_at IS NULL',
@@ -22,16 +55,23 @@ class ControlManager:
     def _current(self, db, now):
         self.identity.expire(db, now)
         lease = db.execute('''SELECT l.*, s.status AS session_status, s.expires_at AS session_expires,
-                                  a.role, a.status AS account_status, d.revoked_at
+                                  CASE WHEN s.guest_access_id IS NOT NULL THEN 'GUEST' ELSE a.role END AS role, a.status AS account_status, d.revoked_at, s.guest_access_id
                               FROM control_leases l JOIN sessions s ON s.id=l.session_id
                               LEFT JOIN accounts a ON a.id=s.account_id
                               LEFT JOIN devices d ON d.id=s.device_id AND d.account_id=a.id
                               WHERE l.ended_at IS NULL''').fetchone()
         if lease is None:
             return None
-        if (lease['session_status'] != 'ACTIVE' or lease['session_expires'] <= now
-                or lease['role'] not in ('OWNER', 'ADMIN') or lease['account_status'] != 'ACTIVE'
-                or lease['revoked_at'] is not None):
+        if lease['role'] == 'GUEST':
+            eligible = getattr(self.identity, 'guest_remote_enabled', False) and db.execute("""SELECT 1
+                FROM guest_remote_grants r JOIN guest_access ga ON ga.id=r.guest_access_id
+                JOIN gatherings g ON g.id=ga.gathering_id WHERE ga.id=?
+                AND ga.revoked_at IS NULL AND (ga.expires_at IS NULL OR ga.expires_at>?)
+                AND g.ended_at IS NULL""", (lease['guest_access_id'], now)).fetchone() is not None
+        else:
+            eligible = (lease['role'] in ('OWNER','ADMIN') and lease['account_status'] == 'ACTIVE'
+                        and lease['revoked_at'] is None)
+        if lease['session_status'] != 'ACTIVE' or lease['session_expires'] <= now or not eligible:
             self._end(db, lease, now, 'INVALID_SESSION')
             return None
         if lease['deadline'] <= now:
@@ -47,12 +87,12 @@ class ControlManager:
 
     def status(self, token):
         with self.identity.transaction() as db:
-            user = self.identity.authenticated(db, token)
+            user = self._actor(db, token)
             return self._view(self._current(db, int(self.identity.clock())), user['id'])
 
     def acquire(self, token):
         with self.identity.transaction() as db:
-            user = self.identity.authenticated(db, token)
+            user = self._actor(db, token)
             now = int(self.identity.clock())
             if user['expires_at'] <= now:
                 raise ApiError(401, 'UNAUTHENTICATED')
@@ -60,7 +100,7 @@ class ControlManager:
             if lease is not None:
                 if lease['session_id'] == user['id']:
                     return self._view(lease, user['id'])
-                if user['role'] != 'OWNER' or lease['role'] != 'ADMIN':
+                if {'GUEST':0,'ADMIN':1,'OWNER':2}[user['role']] <= {'GUEST':0,'ADMIN':1,'OWNER':2}[lease['role']]:
                     raise ApiError(409, 'CONTROL_BUSY')
                 self._end(db, lease, now, 'PREEMPTED', user['account_id'])
             lid = secrets.token_hex(16)
@@ -78,7 +118,7 @@ class ControlManager:
 
     def _require(self, db, token, generation):
         # For use only inside the same serialized operation. Not a dispatch permit.
-        user = self.identity.authenticated(db, token)
+        user = self._actor(db, token)
         now = int(self.identity.clock())
         if user['expires_at'] <= now:
             raise ApiError(401, 'UNAUTHENTICATED')
