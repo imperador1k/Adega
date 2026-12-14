@@ -17,19 +17,49 @@ object Design {
     val easing = FastOutSlowInEasing
 }
 
-private val palette = darkColorScheme(
-    primary = Gold, onPrimary = Espresso, primaryContainer = Oak, onPrimaryContainer = Ivory,
-    secondary = Brass, onSecondary = Deep, secondaryContainer = Raised, onSecondaryContainer = Gold,
-    tertiary = Ready, onTertiary = Deep, background = Deep, onBackground = Ivory,
-    surface = Espresso, onSurface = Ivory, surfaceVariant = Raised, onSurfaceVariant = Soft,
-    surfaceContainerLowest = Deep, surfaceContainerLow = Espresso, surfaceContainer = Panel,
-    surfaceContainerHigh = Panel, surfaceContainerHighest = Raised, outline = Brass,
-    outlineVariant = Line, error = Danger, onError = Deep, surfaceTint = Brass
-)
+private val palette =
+    darkColorScheme(
+        primary = Gold,
+        onPrimary = Espresso,
+        primaryContainer = Oak,
+        onPrimaryContainer = Ivory,
+        secondary = Brass,
+        onSecondary = Deep,
+        secondaryContainer = Raised,
+        onSecondaryContainer = Gold,
+        tertiary = Ready,
+        onTertiary = Deep,
+        background = Deep,
+        onBackground = Ivory,
+        surface = Espresso,
+        onSurface = Ivory,
+        surfaceVariant = Raised,
+        onSurfaceVariant = Soft,
+        surfaceContainerLowest = Deep,
+        surfaceContainerLow = Espresso,
+        surfaceContainer = Panel,
+        surfaceContainerHigh = Panel,
+        surfaceContainerHighest = Raised,
+        outline = Brass,
+        outlineVariant = Line,
+        error = Danger,
+        onError = Deep,
+        surfaceTint = Brass,
+    )
 
 @Composable
 fun AdegaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = palette, typography = AdegaType,
-        shapes = Shapes(RoundedCornerShape(8.dp), RoundedCornerShape(12.dp),
-            Design.radius, RoundedCornerShape(20.dp), Design.feature), content = content)
+    MaterialTheme(
+        colorScheme = palette,
+        typography = AdegaType,
+        shapes =
+            Shapes(
+                RoundedCornerShape(8.dp),
+                RoundedCornerShape(12.dp),
+                Design.radius,
+                RoundedCornerShape(20.dp),
+                Design.feature,
+            ),
+        content = content,
+    )
 }

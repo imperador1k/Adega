@@ -23,8 +23,7 @@ import pt.adega.mobile.ui.theme.*
 fun AdegaScreen(model: AdegaViewModel) {
     val identity = model.state.identity
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-        if (identity == null || identity.role == "GUEST") Welcome(model)
-        else Dashboard(model)
+        if (identity == null || identity.role == "GUEST") Welcome(model) else Dashboard(model)
     }
 }
 
@@ -32,7 +31,7 @@ private enum class Page(val label: String, val icon: Int) {
     HOME("Início", R.drawable.ic_house),
     REMOTE("Comando", R.drawable.ic_touchpad),
     SOCIAL("Social", R.drawable.ic_usersround),
-    PROFILE("Perfil", R.drawable.ic_settings2)
+    PROFILE("Perfil", R.drawable.ic_settings2),
 }
 
 @Composable
@@ -44,36 +43,57 @@ private fun Dashboard(model: AdegaViewModel) {
         val rail = maxWidth >= 720.dp || (maxHeight < 420.dp && maxWidth > 480.dp)
         val gutter = if (maxWidth < 360.dp) Design.gap else Design.gutter
         Row {
-            if (rail) Column(Modifier.width(80.dp).fillMaxHeight().verticalScroll(rememberScrollState())
-                .selectableGroup().padding(top = 8.dp)) {
-                Page.entries.forEach { Destination(it, page, Modifier.fillMaxWidth()) { page = it } }
-            }
+            if (rail)
+                Column(
+                    Modifier.width(80.dp)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .selectableGroup()
+                        .padding(top = 8.dp)
+                ) {
+                    Page.entries.forEach {
+                        Destination(it, page, Modifier.fillMaxWidth()) { page = it }
+                    }
+                }
             Column(Modifier.weight(1f)) {
                 Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = gutter)) {
                     if (page == Page.REMOTE) {
                         ControlBar(state, model)
                         if (state.error) Notice(state.message, true)
                         RemoteScreen(state, model)
-                    } else key(page) {
-                        Entrance {
-                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(Design.gap)) {
-                                Brand()
-                                ControlBar(state, model)
-                                Message(state)
-                                when (page) {
-                                    Page.HOME -> HomeScreen(state, model) { page = Page.REMOTE }
-                                    Page.SOCIAL -> HostSocialScreen(model)
-                                    Page.PROFILE -> Preferences(model)
-                                    else -> Unit
+                    } else
+                        key(page) {
+                            Entrance {
+                                Column(
+                                    Modifier.fillMaxSize()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(vertical = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(Design.gap),
+                                ) {
+                                    Brand()
+                                    ControlBar(state, model)
+                                    Message(state)
+                                    when (page) {
+                                        Page.HOME -> HomeScreen(state, model) { page = Page.REMOTE }
+                                        Page.SOCIAL -> HostSocialScreen(model)
+                                        Page.PROFILE -> Preferences(model)
+                                        else -> Unit
+                                    }
                                 }
                             }
                         }
+                }
+                if (!rail)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(Espresso)
+                            .selectableGroup()
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Page.entries.forEach {
+                            Destination(it, page, Modifier.weight(1f)) { page = it }
+                        }
                     }
-                }
-                if (!rail) Row(Modifier.fillMaxWidth().background(Espresso).selectableGroup().padding(vertical = 4.dp)) {
-                    Page.entries.forEach { Destination(it, page, Modifier.weight(1f)) { page = it } }
-                }
             }
         }
     }
@@ -83,9 +103,14 @@ private fun Dashboard(model: AdegaViewModel) {
 private fun Destination(item: Page, page: Page, modifier: Modifier, select: () -> Unit) {
     val active = page == item
     val tint by animateColorAsState(if (active) Gold else Soft, label = "destination")
-    Column(modifier.selectable(active, role = Role.Tab, onClick = select).padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.background(if (active) Raised else Espresso, Design.radius).padding(14.dp,4.dp)) {
+    Column(
+        modifier.selectable(active, role = Role.Tab, onClick = select).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.background(if (active) Raised else Espresso, Design.radius)
+                .padding(14.dp, 4.dp)
+        ) {
             Mark(item.icon, color = tint)
         }
         Text(item.label, style = AdegaType.labelSmall, color = tint)
@@ -103,17 +128,29 @@ internal fun ControlBar(state: MobileState, model: AdegaViewModel) {
         previous = own
     }
     val info = controlInfo(state)
-    val color by animateColorAsState(if (own) Ready else if (state.control == null) Warning else Soft, label = "control")
-    Row(Modifier.fillMaxWidth().background(Panel, Design.radius).padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val color by
+        animateColorAsState(
+            if (own) Ready else if (state.control == null) Warning else Soft,
+            label = "control",
+        )
+    Row(
+        Modifier.fillMaxWidth().background(Panel, Design.radius).padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Mark(if (own) R.drawable.ic_check else R.drawable.ic_touchpad, color = color, size = 18.dp)
         Text(info.title, Modifier.weight(1f), color = color, style = AdegaType.labelMedium)
-        TextButton(onClick = {
-            when {
-                own -> model.release()
-                state.canAcquire -> model.acquire()
-                else -> model.refresh()
-            }
-        }, enabled = !state.busy) { Text(info.action) }
+        TextButton(
+            onClick = {
+                when {
+                    own -> model.release()
+                    state.canAcquire -> model.acquire()
+                    else -> model.refresh()
+                }
+            },
+            enabled = !state.busy,
+        ) {
+            Text(info.action)
+        }
     }
 }

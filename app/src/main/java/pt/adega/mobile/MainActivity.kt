@@ -8,12 +8,8 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,26 +18,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import pt.adega.mobile.ui.AdegaScreen
-import pt.adega.mobile.ui.theme.AdegaTheme
-import pt.adega.mobile.ui.NetworkPermission
 import pt.adega.mobile.ui.AdegaViewModel
+import pt.adega.mobile.ui.NetworkPermission
+import pt.adega.mobile.ui.theme.AdegaTheme
 
 class MainActivity : ComponentActivity() {
     private lateinit var model: AdegaViewModel
     private var networkAllowed by mutableStateOf(false)
     private var started = false
     private var modelForeground = false
-    private val debug get() = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    private val debug
+        get() = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
     private val localPermission = "android.permission.ACCESS_LOCAL_NETWORK"
-    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        syncPermission()
-    }
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { syncPermission() }
 
     private fun hasNetworkPermission(): Boolean =
-        Build.VERSION.SDK_INT < 37 || applicationInfo.targetSdkVersion < 37 ||
+        Build.VERSION.SDK_INT < 37 ||
+            applicationInfo.targetSdkVersion < 37 ||
             checkSelfPermission(localPermission) == PackageManager.PERMISSION_GRANTED
 
     private fun syncPermission() {
@@ -62,25 +59,30 @@ class MainActivity : ComponentActivity() {
             AdegaTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
-                        !debug -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Versão de desenvolvimento indisponível.")
-                        }
-                        !networkAllowed -> NetworkPermission { permissionLauncher.launch(localPermission) }
+                        !debug ->
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("Versão de desenvolvimento indisponível.")
+                            }
+                        !networkAllowed ->
+                            NetworkPermission { permissionLauncher.launch(localPermission) }
                         else -> AdegaScreen(model)
                     }
                 }
             }
         }
     }
+
     override fun onStart() {
         super.onStart()
         started = true
         syncPermission()
     }
+
     override fun onResume() {
         super.onResume()
         syncPermission()
     }
+
     override fun onStop() {
         started = false
         syncPermission()

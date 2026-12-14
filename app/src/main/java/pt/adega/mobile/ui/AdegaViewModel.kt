@@ -23,6 +23,15 @@ import pt.adega.mobile.domain.PilotConnection
 import pt.adega.mobile.domain.LanAddress
 import java.util.concurrent.Executors
 
+// Keep the visit across configuration changes. Never put tokens or handles in saved state.
+internal class GuestVisit {
+    val name = mutableStateOf("")
+    val pending = mutableStateOf<JSONObject?>(null)
+    val token = mutableStateOf<String?>(null)
+    val snapshot = mutableStateOf<JSONObject?>(null)
+    val message = mutableStateOf("")
+}
+
 class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     private val store = TrustedSessionStore(application)
     private var saved: TrustedSession? = runCatching { store.load() }.getOrElse {
@@ -285,6 +294,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         cancelPointer()
         val code = (e as? ApiFailure)?.code
         if (code == "UNAUTHENTICATED") {
+            guestVisit = null
             token = null
             state = MobileState(message = "A sessão terminou. A verificar o dispositivo.", error = true)
             if (hasSavedSession && foreground) restoreSaved()
@@ -357,7 +367,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
             failure = { e -> if (e is ApiFailure && e.code == "UNAUTHENTICATED") handleFailure(e)
                 else failure(socialMessage(e)) })
     }
-    internal fun guestRemoteToken(): String? = token?.takeIf { state.identity?.role == "GUEST" }
+    internal var guestVisit by mutableStateOf<GuestVisit?>(null)
     fun enterGuestRemote(guestToken: String, displayName: String) {
         if (!connection.secure || !foreground || closed || state.busy || token != null || hasSavedSession) return
         runRequest(work = { repository.status(guestToken) }, success = { control ->
@@ -392,7 +402,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         "REQUEST_CHANGED", "GUEST_CHANGED", "MUSIC_CHANGED" -> "O registo mudou. Atualiza a lista."
         "CONTROL_BUSY" -> "O anfitrião tem o comando. Aguarda que o liberte."
         "FORBIDDEN" -> "Não tens autorização para esta operação."
-        "PARTY_DISABLED" -> "O Party Mode está desativado."
+        "PARTY_DISABLED" -> "O modo de festa está desativado."
         "CATALOG_UNAVAILABLE" -> "O catálogo está indisponível. Podes sugerir manualmente."
         "MUSIC_DUPLICATE" -> "Esta música já está na lista."
         "RATE_LIMITED", "REQUEST_LIMIT", "MUSIC_LIMIT" -> "Limite atingido. Tenta mais tarde."
@@ -419,6 +429,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     }
     override fun onCleared() {
         repository.closeInput()
+        guestVisit = null
         closed = true
         cancelPointer()
         foreground = false

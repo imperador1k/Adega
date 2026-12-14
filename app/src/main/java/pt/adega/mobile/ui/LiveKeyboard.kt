@@ -2,34 +2,26 @@ package pt.adega.mobile.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.window.Dialog
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import org.json.JSONObject
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.delay
 import pt.adega.mobile.domain.LiveKeyboardSync
 import pt.adega.mobile.domain.MobileState
-import pt.adega.mobile.domain.PilotConnection
-import pt.adega.mobile.domain.entertainmentApps
-
 import pt.adega.mobile.ui.theme.*
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -76,24 +68,71 @@ internal fun LiveKeyboard(state: MobileState, model: AdegaViewModel, onClose: ()
     Dialog(onDismissRequest = onClose) {
         val keyboard = LocalSoftwareKeyboardController.current
         Surface(shape = RoundedCornerShape(20.dp), color = Panel) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Heading("Teclado remoto")
-                Text("O texto é enviado enquanto escreves.", color = Soft, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "O texto é enviado enquanto escreves.",
+                    color = Soft,
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 key(activeEpoch) {
-                    OutlinedTextField(value = field, onValueChange = { update(it) }, label = { Text("Escrever") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrect = false, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { enter() }), modifier = Modifier.fillMaxWidth().focusRequester(focus))
+                    OutlinedTextField(
+                        value = field,
+                        onValueChange = { update(it) },
+                        label = { Text("Escrever") },
+                        singleLine = true,
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Done,
+                            ),
+                        keyboardActions = KeyboardActions(onDone = { enter() }),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    )
                 }
                 if (problem.isNotEmpty()) Text(problem, color = MaterialTheme.colorScheme.error)
                 if (state.error) Message(state)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { backspace() }, contentPadding = PaddingValues(4.dp), modifier = Modifier.weight(1f)) { Text("Apagar") }
-                    Button(onClick = { enter() }, contentPadding = PaddingValues(4.dp), modifier = Modifier.weight(1f), enabled = state.canTrackPointer) { Text("Enter") }
+                    OutlinedButton(
+                        onClick = { backspace() },
+                        contentPadding = PaddingValues(4.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Apagar")
+                    }
+                    Button(
+                        onClick = { enter() },
+                        contentPadding = PaddingValues(4.dp),
+                        modifier = Modifier.weight(1f),
+                        enabled = state.canTrackPointer,
+                    ) {
+                        Text("Enter")
+                    }
                 }
-                Text("Não introduzas palavras-passe. O campo não reflete o texto já existente no Acer.", color = Soft, style = MaterialTheme.typography.labelSmall)
-                TextButton(onClick = { keyboard?.hide(); onClose() }, modifier = Modifier.align(Alignment.End)) { Text("Fechar") }
+                Text(
+                    "Não introduzas palavras-passe. O campo não reflete o texto já existente no Acer.",
+                    color = Soft,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                TextButton(
+                    onClick = {
+                        keyboard?.hide()
+                        onClose()
+                    },
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text("Fechar")
+                }
             }
         }
-        LaunchedEffect(activeEpoch) { focus.requestFocus(); delay(150); keyboard?.show() }
+        LaunchedEffect(activeEpoch) {
+            focus.requestFocus()
+            delay(150)
+            keyboard?.show()
+        }
     }
 }

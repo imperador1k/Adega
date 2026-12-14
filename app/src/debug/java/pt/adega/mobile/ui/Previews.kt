@@ -16,9 +16,9 @@ private fun EntryPreview() {
     AdegaTheme {
         Surface(color = Deep) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Feature("Bem-vindo à ADEGA","Boa música. Boa companhia.",true)
+                Feature("Bem-vindo à ADEGA", "Boa música. Boa companhia.", true)
                 Notice("ADEGA encontrada. Identidade verificada.")
-                Primary("Entrar como convidado",true) {}
+                Primary("Entrar como convidado", true) {}
             }
         }
     }
@@ -29,7 +29,10 @@ private fun EntryPreview() {
 private fun TouchPreview() {
     AdegaTheme {
         Surface(color = Panel) {
-            Box(Modifier.fillMaxSize().background(Panel), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Box(
+                Modifier.fillMaxSize().background(Panel),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
                 PadSurface(true, remember { mutableStateOf(null) })
             }
         }

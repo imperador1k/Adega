@@ -13,7 +13,24 @@ import pt.adega.mobile.ui.theme.AdegaTheme
 class ExperienceTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun guestAndHostEntryAreSeparate() {
+    @Test
+    fun guestFormSurvivesRecompositionButClearsOnExit() {
+        val model = AdegaViewModel(ApplicationProvider.getApplicationContext<Application>())
+        val instance = androidx.compose.runtime.mutableIntStateOf(0)
+        compose.setContent {
+            AdegaTheme { androidx.compose.runtime.key(instance.intValue) { AdegaScreen(model) } }
+        }
+        compose.onNodeWithText("Entrar como convidado").performScrollTo().performClick()
+        compose.onNodeWithText("O teu nome").performTextInput("Teste")
+        compose.runOnIdle { instance.intValue++ }
+        compose.onNodeWithText("Teste").assertExists()
+        compose.onNodeWithText("Sair").performScrollTo().performClick()
+        compose.onNodeWithText("Entrar como convidado").performScrollTo().performClick()
+        compose.onNodeWithText("Pedir acesso").assertIsNotEnabled()
+    }
+
+    @Test
+    fun guestAndHostEntryAreSeparate() {
         val model = AdegaViewModel(ApplicationProvider.getApplicationContext<Application>())
         compose.setContent { AdegaTheme { AdegaScreen(model) } }
         compose.onNodeWithText("Palavra-passe").assertDoesNotExist()
@@ -26,11 +43,19 @@ class ExperienceTest {
         compose.onNodeWithText("Pedir acesso").assertIsEnabled()
     }
 
-    @Test fun guestCannotRemoveOrVoteTwice() {
-        val data = JSONObject("""{"gathering":{"id":"g","party_mode":true},"permissions":["VOTE_MUSIC"],
-            "music":[{"id":"m","title":"Teste","voted":1,"votes":1}]}""")
+    @Test
+    fun guestCannotRemoveOrVoteTwice() {
+        val data =
+            JSONObject(
+                """{"gathering":{"id":"g","party_mode":true},"permissions":["VOTE_MUSIC"],
+            "music":[{"id":"m","title":"Teste","voted":1,"votes":1}]}"""
+            )
         compose.setContent {
-            AdegaTheme { Column { MusicPanel(data,false,{_,_->error("send")},{_,_->error("search")}) } }
+            AdegaTheme {
+                Column {
+                    MusicPanel(data, false, { _, _ -> error("send") }, { _, _ -> error("search") })
+                }
+            }
         }
         compose.onNodeWithText("Votaste").assertExists()
         compose.onNodeWithText("Votar").assertDoesNotExist()
@@ -38,18 +63,31 @@ class ExperienceTest {
         compose.onNodeWithContentDescription("Remover Teste").assertDoesNotExist()
     }
 
-    @Test fun explicitSearchAndExistingSuggestion() {
-        val data = JSONObject("""{"gathering":{"id":"g","party_mode":true},"permissions":["SUGGEST_MUSIC"],
-            "music":[{"id":"m","title":"Luz","artist":"Teste","voted":0,"votes":1}]}""")
+    @Test
+    fun explicitSearchAndExistingSuggestion() {
+        val data =
+            JSONObject(
+                """{"gathering":{"id":"g","party_mode":true},"permissions":["SUGGEST_MUSIC"],
+            "music":[{"id":"m","title":"Luz","artist":"Teste","voted":0,"votes":1}]}"""
+            )
         var requests = 0
         compose.setContent {
             AdegaTheme {
                 Column {
-                    MusicPanel(data, false, { _, _ -> error("unexpected suggestion") }, { payload, reply ->
-                        requests++
-                        check(payload.getString("query") == "Luz")
-                        reply(JSONObject("""{"results":[{"id":"r","title":"Luz","artist":"Teste"}]}"""))
-                    })
+                    MusicPanel(
+                        data,
+                        false,
+                        { _, _ -> error("unexpected suggestion") },
+                        { payload, reply ->
+                            requests++
+                            check(payload.getString("query") == "Luz")
+                            reply(
+                                JSONObject(
+                                    """{"results":[{"id":"r","title":"Luz","artist":"Teste"}]}"""
+                                )
+                            )
+                        },
+                    )
                 }
             }
         }

@@ -6,8 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import pt.adega.mobile.ui.theme.*
 import pt.adega.mobile.R
 import androidx.compose.ui.graphics.Brush
@@ -21,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import pt.adega.mobile.domain.MobileState
@@ -138,7 +135,7 @@ internal fun BoxScope.PadSurface(enabled: Boolean, contact: State<Offset?>) {
         drawRoundRect(Brass.copy(.6f), Offset(size.width - 12.dp.toPx(),size.height * .36f),
             androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height * .28f))
     }
-    Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Mark(if (enabled) R.drawable.ic_mousepointer2 else R.drawable.ic_lockkeyhole,
             color = if (enabled) Gold else Soft, size = 28.dp)
