@@ -1,0 +1,261 @@
+package pt.adega.mobile.ui
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.core.app.ApplicationProvider
+import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import org.json.JSONObject
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import pt.adega.mobile.data.*
+import pt.adega.mobile.domain.*
+import pt.adega.mobile.ui.theme.AdegaTheme
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SyncTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val api = Session()
+    private lateinit var model: AdegaViewModel
+    private val looper
+        get() = shadowOf(Looper.getMainLooper())
+
+    private var renders = 0
+
+    private class Session : SessionApi {
+        val beats = AtomicInteger()
+        val polls = AtomicInteger()
+        val actions = AtomicInteger()
+        val releases = AtomicInteger()
+        @Volatile var blocked = CountDownLatch(0)
+        @Volatile var failure: Exception? = null
+        @Volatile var lease = ControlState(Controller("OWNER", 1, 100), true, 10)
+
+        override fun closeInput() {}
+
+        override fun verifyKiosk() {}
+
+        override fun login(account: String, password: String, replaceSessionId: String?) =
+            LoginResult("test", Identity("OWNER", "Miguel"))
+
+        override fun restore(saved: TrustedSession): LoginResult = error("unexpected")
+
+        override fun status(token: String) = lease
+
+        override fun acquire(token: String) = lease
+
+        override fun heartbeat(token: String, generation: Long): ControlState {
+            val n = beats.incrementAndGet()
+            check(blocked.await(20, TimeUnit.SECONDS))
+            failure?.let { throw it }
+            return lease.copy(controller = lease.controller?.copy(deadline = 100L + n))
+        }
+
+        override fun release(token: String, generation: Long): ControlState {
+            releases.incrementAndGet()
+            return ControlState(null, false, 10)
+        }
+
+        override fun logout(token: String) {}
+
+        override fun social(path: String, token: String?, body: JSONObject?): JSONObject {
+            polls.incrementAndGet()
+            return JSONObject(
+                """{"gathering":{"id":"g","title":"Encontro","party_mode":true},"requests":[],"guests":[],"music":[]}"""
+            )
+        }
+
+        override fun action(token: String, generation: Long, name: String, args: JSONObject) {
+            check(blocked.count == 0L)
+            actions.incrementAndGet()
+        }
+    }
+
+    private fun until(predicate: () -> Boolean) {
+        compose.waitUntil(5000) {
+            looper.idle()
+            predicate()
+        }
+    }
+
+    private fun start(guest: Boolean = false, keyboard: Boolean = false) {
+        model =
+            AdegaViewModel(ApplicationProvider.getApplicationContext<Application>()) { _, _ -> api }
+        model.onForeground()
+        until { !model.state.busy }
+        if (guest)
+            model.guestVisit =
+                GuestVisit().apply {
+                    token.value = "guest"
+                    name.value = "Ana"
+                }
+        else {
+            model.login("owner", "test", false, false)
+            until { model.state.canSend }
+        }
+        compose.setContent {
+            AdegaTheme {
+                Surface {
+                    val current = model.state
+                    SideEffect { if (current.identity != null) renders++ }
+                    if (keyboard) KeyboardContent(current, model) {} else AdegaScreen(model)
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    @After
+    fun stop() {
+        api.blocked.countDown()
+        if (::model.isInitialized) model.onBackground()
+    }
+
+    private fun capture() =
+        compose.runOnIdle {
+            val view = compose.activity.window.decorView
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
+                view.draw(Canvas(it))
+            }
+        }
+
+    private fun holdHeartbeat() {
+        api.blocked = CountDownLatch(1)
+        looper.idleFor(Duration.ofSeconds(10))
+        until { api.beats.get() > 0 }
+    }
+
+    @Test
+    fun delayedHeartbeatDoesNotChangePixelsOrBlockInput() {
+        start()
+        val before = capture()
+        val previous = model.state
+        val count = renders
+        holdHeartbeat()
+        compose.onNodeWithText("Libertar").assertIsEnabled()
+        assertTrue(before.sameAs(capture()))
+        model.pointerMove(10.0, 12.0)
+        assertTrue(model.liveKey("Enter"))
+        assertEquals(0, api.actions.get())
+        api.blocked.countDown()
+        until {
+            looper.idleFor(Duration.ofMillis(20))
+            model.stats.accepted == 2L
+        }
+        assertSame(previous, model.state)
+        assertEquals(count, renders)
+        assertTrue(before.sameAs(capture()))
+    }
+
+    @Test
+    fun explicitTapDuringHeartbeatRunsExactlyOnce() {
+        start()
+        holdHeartbeat()
+        compose.onNodeWithText("Libertar").performClick()
+        assertTrue(model.state.busy)
+        assertEquals(0, api.releases.get())
+        api.blocked.countDown()
+        until { !model.state.busy }
+        assertEquals(1, api.releases.get())
+    }
+
+    @Test
+    fun changedGenerationDiscardsQueuedInputAndAction() {
+        start()
+        holdHeartbeat()
+        model.action("app.home")
+        model.pointerTap()
+        api.lease = ControlState(Controller("ADMIN", 2, 123), false, 10)
+        api.blocked.countDown()
+        until { !model.state.canTrackPointer }
+        looper.idleFor(Duration.ofMillis(50))
+        assertEquals(0, api.actions.get())
+        assertFalse(model.state.busy)
+    }
+
+    @Test
+    fun disconnectRecoverAndRevoke() {
+        start()
+        api.failure = java.io.IOException()
+        looper.idleFor(Duration.ofSeconds(10))
+        until { model.state.error }
+        assertFalse(model.state.canSend)
+        api.failure = null
+        looper.idleFor(Duration.ofSeconds(10))
+        until { model.state.canSend }
+        assertFalse(model.state.error)
+        api.failure = ApiFailure(401, "UNAUTHENTICATED")
+        looper.idleFor(Duration.ofSeconds(10))
+        until { model.state.identity == null }
+        assertFalse(model.state.canSend)
+    }
+
+    @Test
+    fun keyboardContentAndFocusSurviveRenewals() {
+        start(keyboard = true)
+        compose.onNodeWithText("Escrever").performTextInput("Olá")
+        until { api.actions.get() > 0 }
+        looper.idleFor(Duration.ofSeconds(10))
+        until { api.beats.get() > 0 }
+        compose.onNodeWithText("Olá").assertIsFocused()
+        compose.onNodeWithText("Fechar").assertExists()
+    }
+
+    @Test
+    fun threeMinutesOfSocialPollingWithStableScroll() {
+        start()
+        compose.onNodeWithText("Social").performClick()
+        until { api.polls.get() > 0 }
+        compose.onNodeWithText("CONVIDADOS").performScrollTo()
+        val bounds = compose.onNodeWithText("CONVIDADOS").fetchSemanticsNode().boundsInRoot
+        val initial = model.state
+        val count = renders
+        repeat(36) {
+            val old = api.polls.get()
+            looper.idleFor(Duration.ofSeconds(5))
+            compose.mainClock.advanceTimeBy(5000, ignoreFrameDuration = true)
+            until { api.polls.get() > old }
+            compose.onNodeWithText("Social").assertIsSelected()
+            assertEquals(
+                bounds,
+                compose.onNodeWithText("CONVIDADOS").fetchSemanticsNode().boundsInRoot,
+            )
+            assertSame(initial, model.state)
+        }
+        assertEquals(count, renders)
+        assertTrue(api.beats.get() >= 18)
+        assertTrue(api.polls.get() >= 37)
+    }
+
+    @Test
+    fun guestPollingReusesSnapshotAndStopsInBackground() {
+        start(true)
+        until { model.guestVisit?.snapshot?.value != null }
+        val snapshot = model.guestVisit!!.snapshot.value
+        compose.mainClock.advanceTimeBy(4000)
+        until { api.polls.get() >= 2 }
+        compose.waitForIdle()
+        assertSame(snapshot, model.guestVisit!!.snapshot.value)
+        assertFalse(model.state.busy)
+        model.onBackground()
+        val old = api.polls.get()
+        compose.mainClock.advanceTimeBy(12000)
+        assertEquals(old, api.polls.get())
+    }
+}

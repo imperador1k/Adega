@@ -1,3 +1,5 @@
+> **ADEGA Remote para Android** · [Guia de instalação, atualização e publicação](docs/releases/README.md) · [Relatório de engenharia e testes](docs/releases/VALIDACAO.md)
+
 # ADEGA v0.9.8 — Autonomous System
 
 Patch for the validated v0.9.7.1 Android and v0.9.6 kiosk bridge / v0.9.7 TLS. No Android changes, no database migrations, no new certificates. No autologin or LightDM changes.

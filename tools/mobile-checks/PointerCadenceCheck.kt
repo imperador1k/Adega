@@ -13,6 +13,6 @@ fun main() {
     check(cadence.delayMs(899) == 25L)
     check(PilotConnection.EMULATOR.baseUrl == "http://10.0.2.2:8766/api/v2")
     check(PilotConnection.USB.baseUrl == "http://127.0.0.1:8766/api/v2")
-    check(MobileState().pointerLatencyMs == null)
+    check(pt.adega.mobile.domain.PointerStats().latencyMs == null)
     println("11 cadence and connection checks passed")
 }

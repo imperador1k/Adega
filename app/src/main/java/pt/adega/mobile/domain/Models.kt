@@ -5,6 +5,8 @@ data class Controller(val role: String, val generation: Long, val deadline: Long
 data class ControlState(val controller: Controller?, val inControl: Boolean, val heartbeatInterval: Int)
 data class SwitchRequest(val account: String, val activeSessionId: String)
 
+data class PointerStats(val accepted: Long = 0, val latencyMs: Long? = null)
+
 data class MobileState(
     val identity: Identity? = null,
     val control: ControlState? = null,
@@ -12,9 +14,6 @@ data class MobileState(
     val busy: Boolean = false,
     val message: String = "",
     val error: Boolean = false,
-    val pointerSending: Boolean = false,
-    val pointerAccepted: Long = 0,
-    val pointerLatencyMs: Long? = null
 ) {
     val canTrackPointer: Boolean get() = identity != null && control?.inControl == true && control.controller != null
     val canSend: Boolean get() = identity != null && !busy && control?.inControl == true && control.controller != null

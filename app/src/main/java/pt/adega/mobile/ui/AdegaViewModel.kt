@@ -1,5 +1,9 @@
 package pt.adega.mobile.ui
 
+import kotlinx.coroutines.CompletableDeferred
+import pt.adega.mobile.data.SessionApi
+import pt.adega.mobile.domain.ControlState
+import pt.adega.mobile.domain.PointerStats
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -29,11 +33,19 @@ internal class GuestVisit {
     val name = mutableStateOf("")
     val pending = mutableStateOf<JSONObject?>(null)
     val token = mutableStateOf<String?>(null)
-    val snapshot = mutableStateOf<JSONObject?>(null)
+    val snapshot = socialSnapshot()
+    val syncError = mutableStateOf("")
     val message = mutableStateOf("")
 }
 
-class AdegaViewModel(application: Application) : AndroidViewModel(application) {
+class AdegaViewModel internal constructor(
+    application: Application,
+    private val connect: (PilotConnection, String) -> SessionApi,
+) : AndroidViewModel(application) {
+    constructor(application: Application) : this(application, ::AdegaRepository)
+    var stats by mutableStateOf(PointerStats())
+        private set
+
     private val store = TrustedSessionStore(application)
     private var saved: TrustedSession? = runCatching { store.load() }.getOrElse {
         runCatching { store.clear() }; null
@@ -84,7 +96,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     }
     var lanAddress by mutableStateOf(endpointPrefs.getString("address", LanAddress.DEFAULT) ?: LanAddress.DEFAULT)
         private set
-    private var repository = AdegaRepository(PilotConnection.WIFI, lanAddress)
+    private var repository = connect(PilotConnection.WIFI, lanAddress)
     fun updateLanAddress(value: String) {
         val address = value.trim()
         if (state.busy || state.identity != null || state.pendingSwitch != null || closed || !connection.secure) return
@@ -95,7 +107,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         repository.closeInput()
         lanAddress = address
         endpointPrefs.edit().putString("address", address).apply()
-        repository = AdegaRepository(connection, address)
+        repository = connect(connection, address)
         state = MobileState(message = "Endereço guardado. Liga-te novamente.")
     }
     private val discovery = LanDiscovery(application)
@@ -107,7 +119,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         runRequest(quiet = true, work = {
             var rejectedCertificate = false
             fun verify(address: String): Boolean {
-                val candidate = AdegaRepository(PilotConnection.WIFI, address)
+                val candidate = connect(PilotConnection.WIFI, address)
                 return try { candidate.verifyKiosk(); true }
                 catch (_: javax.net.ssl.SSLException) { rejectedCertificate = true; false }
                 catch (_: Exception) { false }
@@ -124,7 +136,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
                     repository.closeInput()
                     lanAddress = address
                     endpointPrefs.edit().putString("address", address).apply()
-                    repository = AdegaRepository(connection, address)
+                    repository = connect(connection, address)
                 }
                 state = state.copy(message = "ADEGA encontrada. Identidade verificada.", error = false)
                 if (foreground && hasSavedSession) restoreSaved()
@@ -142,13 +154,27 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         if (state.busy || state.identity != null || state.pendingSwitch != null || closed || hasSavedSession) return
         connection = value
         repository.closeInput()
-        repository = AdegaRepository(value, lanAddress)
+        repository = connect(value, lanAddress)
         state = MobileState()
     }
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var token: String? = null
-    private var foreground = false
+    internal var foreground by mutableStateOf(false)
+        private set
+    // Main-thread scheduler. Only explicit actions change the user-facing busy flag.
+    private var inFlight = false
+    private var deferredAction: (() -> Unit)? = null
+    private var idleWaiter: CompletableDeferred<Unit>? = null
+    private var resumePending = false
+
+    internal suspend fun awaitSocialSlot() {
+        while (inFlight) {
+            val waiter = idleWaiter ?: CompletableDeferred<Unit>().also { idleWaiter = it }
+            waiter.await()
+        }
+    }
+
     private var closed = false
     private val pointer = RemoteInputQueue()
     private var pointerGeneration: Long? = null
@@ -156,7 +182,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     private var pumpScheduled = false
     private val cadence = PointerCadence(16L)
     private fun postPump() {
-        if (!pumpScheduled && !state.busy && !tickWaiting && pointer.pending) {
+        if (!pumpScheduled && !inFlight && !tickWaiting && pointer.pending) {
             pumpScheduled = true
             main.postDelayed(pump, cadence.delayMs(SystemClock.elapsedRealtime()))
         }
@@ -170,7 +196,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
                 return
             }
             if (!pointer.pending) return
-            if (state.busy || tickWaiting) return
+            if (inFlight || tickWaiting) return
             val current = token ?: return
             val generation = pointerGeneration ?: return
             val command = pointer.take() ?: return
@@ -182,14 +208,14 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
                 is RemoteInput.Key -> "keyboard.key" to JSONObject().put("key", command.key)
             }
             cadence.started(SystemClock.elapsedRealtime())
-            runRequest(quiet = true, pointerRequest = true,
+            runRequest(quiet = true, silent = true,
                 work = {
                     val start = SystemClock.elapsedRealtime()
                     repository.action(current, generation, name, args)
                     SystemClock.elapsedRealtime() - start
                 },
-                success = { elapsed -> state = state.copy(pointerAccepted = state.pointerAccepted + 1,
-                    pointerLatencyMs = state.pointerLatencyMs?.let { (it * 3 + elapsed) / 4 } ?: elapsed) })
+                success = { elapsed -> stats = PointerStats(stats.accepted + 1,
+                    stats.latencyMs?.let { (it * 3 + elapsed) / 4 } ?: elapsed) })
         }
     }
 
@@ -239,7 +265,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     private val tick = object : Runnable {
         override fun run() {
             if (!foreground || closed) return
-            if (state.busy) { tickWaiting = true; main.postDelayed(this, 25); return }
+            if (inFlight) { tickWaiting = true; return }
             tickWaiting = false
             if (token != null) {
                 val lease = state.control
@@ -256,7 +282,8 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         cancelPointer()
         main.removeCallbacks(tick)
         state = state.copy(control = null)
-        if (token == null && connection.secure && !initialDiscovery && !state.busy) {
+        if (inFlight) resumePending = true
+        else if (token == null && connection.secure && !initialDiscovery && !state.busy) {
             initialDiscovery = true
             discoverServer(forceSearch = false)
         } else if (token == null && hasSavedSession) restoreSaved() else refresh(quiet = true)
@@ -264,6 +291,11 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun onBackground() {
         foreground = false
+        resumePending = false
+        if (deferredAction != null) {
+            deferredAction = null
+            state = state.copy(busy = false)
+        }
         repository.closeInput()
         tickWaiting = false
         cancelPointer()
@@ -272,24 +304,78 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         // Nenhuma renovação em segundo plano; o servidor expira o lease.
     }
 
-    private fun <T> runRequest(quiet: Boolean = false, work: () -> T, success: (T) -> Unit, failure: ((Exception) -> Unit)? = null, pointerRequest: Boolean = false) {
+    private fun <T> runRequest(
+        quiet: Boolean = false,
+        work: () -> T,
+        success: (T) -> Unit,
+        failure: ((Exception) -> Unit)? = null,
+        silent: Boolean = false,
+    ) {
         if (closed || !foreground || state.busy) return
-        state = state.copy(busy = true, pointerSending = pointerRequest, message = if (quiet) state.message else "", error = if (quiet) state.error else false)
+        if (inFlight) {
+            if (silent) return
+            // One tap during a silent request. Never replay it across a change of authority.
+            val session = token
+            val visit = guestVisit
+            val access = visit?.token?.value
+            val control = state.control
+            val permissions = visit?.snapshot?.value?.permissions()
+            state = state.copy(busy = true)
+            deferredAction = {
+                if (token == session && guestVisit === visit && visit?.token?.value == access &&
+                    permissions == visit?.snapshot?.value?.permissions() && state.control == control) {
+                    runRequest(quiet, work, success, failure)
+                }
+            }
+            return
+        }
+        inFlight = true
+        if (!silent) state = state.copy(
+            busy = true,
+            message = if (quiet) state.message else "",
+            error = quiet && state.error,
+        )
         worker.execute {
             val result = try { Result.success(work()) } catch (e: Exception) { Result.failure(e) }
             main.post {
-                if (!closed) {
-                    state = state.copy(busy = false, pointerSending = false)
-                    result.fold(onSuccess = success, onFailure = { e ->
-                        val exception = e as? Exception ?: Exception()
-                        if (failure != null) failure(exception) else handleFailure(exception)
-                    })
-                    if (!foreground) state = state.copy(control = null)
-                    if (!state.canTrackPointer || state.control?.controller?.generation != pointerGeneration) cancelPointer()
-                    else if (foreground && pointer.pending) postPump()
+                if (closed) return@post
+                inFlight = false
+                val next = deferredAction
+                deferredAction = null
+                if (state.busy) state = state.copy(busy = false)
+                val previous = token
+                result.fold(onSuccess = success, onFailure = { e ->
+                    val exception = e as? Exception ?: Exception()
+                    if (failure != null) failure(exception) else handleFailure(exception)
+                })
+                if (previous != token) stats = PointerStats()
+                if (!foreground || resumePending) state = state.copy(control = null)
+                if (!state.canTrackPointer || state.control?.controller?.generation != pointerGeneration) cancelPointer()
+                if (!inFlight && foreground) {
+                    if (resumePending) {
+                        resumePending = false
+                        refresh(quiet = true)
+                    } else next?.invoke()
+                }
+                if (!inFlight && tickWaiting) tick.run()
+                if (!inFlight) {
+                    postPump()
+                    val waiter = idleWaiter
+                    idleWaiter = null
+                    waiter?.complete(Unit)
                 }
             }
         }
+    }
+
+    // Only the server enforces the deadline. Renewal alone is not a new presentation state.
+    private fun applyControl(next: ControlState) {
+        val old = state.control
+        if (old != null && old.inControl == next.inControl &&
+            old.controller?.role == next.controller?.role &&
+            old.controller?.generation == next.controller?.generation &&
+            old.heartbeatInterval == next.heartbeatInterval) return
+        state = state.copy(control = next, message = if (state.error) "" else state.message, error = false)
     }
 
     private fun handleFailure(e: Exception) {
@@ -303,6 +389,9 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
             if (hasSavedSession && foreground) restoreSaved()
             else state = MobileState(message = "A sessão terminou. Volta a iniciar sessão.", error = true)
             return
+        }
+        if (code == "FORBIDDEN" && state.identity?.role == "GUEST") {
+            guestVisit?.snapshot?.value = null
         }
         val message = when (code) {
             "INVALID_CREDENTIALS" -> "Credenciais inválidas."
@@ -337,7 +426,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelSwitch() { if (!state.busy) state = state.copy(pendingSwitch = null, message = "", error = false) }
     fun refresh(quiet: Boolean = false) {
         val current = token ?: return
-        runRequest(quiet, work = { repository.status(current) }, success = { state = state.copy(control = it) })
+        runRequest(quiet, work = { repository.status(current) }, success = ::applyControl, silent = quiet)
     }
     fun acquire() {
         val current = token ?: return
@@ -346,7 +435,7 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     }
     private fun renew(generation: Long) {
         val current = token ?: return
-        runRequest(true, work = { repository.heartbeat(current, generation) }, success = { state = state.copy(control = it) })
+        runRequest(true, work = { repository.heartbeat(current, generation) }, success = ::applyControl, silent = true)
     }
     fun release() {
         val current = token ?: return
@@ -363,10 +452,10 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         cancelPointer()
         runRequest(work = { repository.action(current, generation, name, args) }, success = { state = state.copy(message = if (name == "app.launch" || name == "app.home") "Pedido de abertura enviado. Confirma no Acer." else "Comando enviado ao Acer.") })
     }
-    fun socialHost(path: String, body: JSONObject? = null, success: (JSONObject) -> Unit, failure: (String) -> Unit) {
+    fun socialHost(path: String, body: JSONObject? = null, success: (JSONObject) -> Unit, failure: (String) -> Unit, poll: Boolean = false) {
         val current = token ?: return
         if (!connection.secure || !foreground || closed || state.busy || pointer.pending) return
-        runRequest(quiet = true, work = { repository.social(path, current, body) }, success = success,
+        runRequest(quiet = true, silent = poll, work = { repository.social(path, current, body) }, success = success,
             failure = { e -> if (e is ApiFailure && e.code == "UNAUTHENTICATED") handleFailure(e)
                 else failure(socialMessage(e)) })
     }
@@ -389,15 +478,19 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
             token = null
             state = MobileState()
         }
-        if (generation == null) finish()
+        if (generation == null && !inFlight) finish()
+        else if (generation == null) runRequest(work = {}, success = { finish() })
         else runRequest(work = { repository.closeInput(); repository.release(current, generation) },
             success = { finish() }, failure = { finish() })
     }
     fun socialGuest(path: String, guestToken: String? = null, body: JSONObject? = null,
-                    success: (JSONObject) -> Unit, failure: (String, Boolean) -> Unit) {
+                    success: (JSONObject) -> Unit, failure: (String, Boolean) -> Unit, poll: Boolean = false) {
         if (!connection.secure || !foreground || closed || state.busy || token != null || hasSavedSession) return
-        runRequest(quiet = true, work = { repository.social(path, guestToken, body) }, success = success,
-            failure = { e -> failure(socialMessage(e), e is ApiFailure && e.code == "UNAUTHENTICATED") })
+        runRequest(quiet = true, silent = poll, work = { repository.social(path, guestToken, body) }, success = success,
+            failure = { e ->
+                if (e is ApiFailure && e.code == "FORBIDDEN") guestVisit?.snapshot?.value = null
+                failure(socialMessage(e), e is ApiFailure && e.code == "UNAUTHENTICATED")
+            })
     }
     private fun socialMessage(e: Exception): String = when ((e as? ApiFailure)?.code) {
         "NO_GATHERING" -> "Não existe nenhum convívio ativo. Pede ao anfitrião para iniciar um."
@@ -438,6 +531,8 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
         foreground = false
         token = null
         main.removeCallbacksAndMessages(null)
+        deferredAction = null
+        idleWaiter?.cancel()
         worker.shutdownNow()
         super.onCleared()
     }

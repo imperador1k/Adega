@@ -22,7 +22,7 @@ import java.net.URL
 // HTTPS no Wi-Fi. Transportes de diagnóstico apenas na variante debug.
 class ApiFailure(val status: Int, val code: String, val activeSessionId: String? = null) : Exception(code)
 class LoginResult(val token: String, val identity: Identity, val trusted: TrustedSession? = null)
-class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) PilotConnection.EMULATOR else PilotConnection.WIFI, address: String = LanAddress.DEFAULT) {
+class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) PilotConnection.EMULATOR else PilotConnection.WIFI, address: String = LanAddress.DEFAULT) : SessionApi {
     init { require(BuildConfig.DEBUG || connection == PilotConnection.WIFI) }
     private val secure = connection.secure
     private val base = connection.baseUrl
@@ -38,7 +38,7 @@ class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) Pilot
         .retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false).build()
     private val input = InputSocket(connection.inputUrl, dns)
     private val deviceLabel = "Android ${connection.label}"
-    fun closeInput() = input.close()
+    override fun closeInput() = input.close()
 
     private fun request(path: String, method: String = "GET", token: String? = null, body: JSONObject? = null): JSONObject {
         if (secure) {
@@ -92,7 +92,7 @@ class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) Pilot
             throw ApiFailure(0, "UNSUPPORTED_SERVER")
     }
 
-    fun verifyKiosk() {
+    override fun verifyKiosk() {
         check(secure)
         checkPilot()
         val health = request("/kiosk/health")
@@ -100,7 +100,7 @@ class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) Pilot
             throw ApiFailure(0, "UNSUPPORTED_SERVER")
     }
 
-    fun login(account: String, password: String, replaceSessionId: String?): LoginResult {
+    override fun login(account: String, password: String, replaceSessionId: String?): LoginResult {
         checkPilot()
         val body = JSONObject().put("account", account).put("password", password).put("device_label", deviceLabel)
         replaceSessionId?.let { body.put("replace_session_id", it) }
@@ -114,7 +114,7 @@ class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) Pilot
             response.getString("device_id"), response.getString("device_credential")) else null
         return LoginResult(token, Identity(response.getString("role"), response.getString("display_name")), trusted)
     }
-    fun restore(saved: TrustedSession): LoginResult {
+    override fun restore(saved: TrustedSession): LoginResult {
         check(secure)
         checkPilot()
         try {
@@ -133,19 +133,19 @@ class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) Pilot
         val controller = json.optJSONObject("controller")?.let { Controller(it.getString("role"), it.getLong("generation"), it.getLong("deadline")) }
         return ControlState(controller, json.getBoolean("in_control"), json.getInt("heartbeat_interval"))
     }
-    fun status(token: String) = parseControl(request("/status", token = token))
-    fun acquire(token: String) = parseControl(request("/control/acquire", "POST", token))
-    fun heartbeat(token: String, generation: Long) = parseControl(request("/control/heartbeat", "POST", token, JSONObject().put("generation", generation)))
-    fun release(token: String, generation: Long) = parseControl(request("/control/release", "POST", token, JSONObject().put("generation", generation)))
-    fun logout(token: String) { request("/auth/logout", "POST", token) }
+    override fun status(token: String) = parseControl(request("/status", token = token))
+    override fun acquire(token: String) = parseControl(request("/control/acquire", "POST", token))
+    override fun heartbeat(token: String, generation: Long) = parseControl(request("/control/heartbeat", "POST", token, JSONObject().put("generation", generation)))
+    override fun release(token: String, generation: Long) = parseControl(request("/control/release", "POST", token, JSONObject().put("generation", generation)))
+    override fun logout(token: String) { request("/auth/logout", "POST", token) }
 
-    fun social(path: String, token: String? = null, body: JSONObject? = null): JSONObject {
+    override fun social(path: String, token: String?, body: JSONObject?): JSONObject {
         require(path in setOf("", "/start", "/host", "/request", "/redeem", "/music", "/catalog/search", "/guest/logout", "/guest/action"))
         if (!secure) throw ApiFailure(403, "SOCIAL_WIFI_REQUIRED")
         return request("/social" + path, if (path.isEmpty()) "GET" else "POST", token, body)
     }
 
-    fun action(token: String, generation: Long, name: String, args: JSONObject) {
+    override fun action(token: String, generation: Long, name: String, args: JSONObject) {
         // O servidor é a autoridade; não repetimos automaticamente comandos com efeitos.
         val result = if (name.startsWith("pointer.") || name.startsWith("keyboard."))
             input.send(token, generation, name, args)

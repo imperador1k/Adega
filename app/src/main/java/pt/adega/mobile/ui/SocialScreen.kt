@@ -16,6 +16,16 @@ import org.json.JSONObject
 import pt.adega.mobile.R
 import pt.adega.mobile.ui.theme.*
 
+// Snapshots are read-only after delivery. JSONObject itself compares by reference.
+internal fun socialSnapshot() =
+    mutableStateOf<JSONObject?>(
+        null,
+        object : SnapshotMutationPolicy<JSONObject?> {
+            override fun equivalent(a: JSONObject?, b: JSONObject?) =
+                a === b || (a != null && b != null && a.toString() == b.toString())
+        },
+    )
+
 internal fun JSONObject.rows(key: String): List<JSONObject> {
     val array = optJSONArray(key) ?: return emptyList()
     return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
@@ -41,23 +51,31 @@ internal fun payload(vararg entries: Pair<String, Any>): JSONObject =
 
 @Composable
 fun HostSocialScreen(model: AdegaViewModel) {
-    var snapshot by remember { mutableStateOf<JSONObject?>(null) }
+    var snapshot by remember { socialSnapshot() }
+    var syncError by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var revoke by remember { mutableStateOf<String?>(null) }
     var endConfirm by remember { mutableStateOf(false) }
     var editingGuest by remember { mutableStateOf<String?>(null) }
     val busy = model.state.busy
-    fun call(path: String, body: JSONObject? = null, after: () -> Unit = {}) {
+    fun call(
+        path: String,
+        body: JSONObject? = null,
+        poll: Boolean = false,
+        after: () -> Unit = {},
+    ) {
         model.socialHost(
             path,
             body,
             {
                 snapshot = it
-                message = ""
+                syncError = ""
+                if (!poll) message = ""
                 after()
             },
-            { message = it },
+            { if (poll) syncError = it else message = it },
+            poll,
         )
     }
     fun refresh() = call("")
@@ -70,9 +88,10 @@ fun HostSocialScreen(model: AdegaViewModel) {
         call("/host", body)
     }
     // Poll only while this tab is visible; one request at a time through the existing worker.
-    LaunchedEffect(Unit) {
-        while (true) {
-            if (!model.state.busy && model.connection.secure) refresh()
+    LaunchedEffect(model.foreground) {
+        while (model.foreground && model.connection.secure) {
+            model.awaitSocialSlot()
+            call("", poll = true)
             delay(5000)
         }
     }
@@ -87,8 +106,10 @@ fun HostSocialScreen(model: AdegaViewModel) {
         return
     }
     if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.error)
+    Notice(syncError, true)
     if (snapshot == null) {
-        if (message.isBlank()) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (message.isBlank() && syncError.isBlank())
+            LinearProgressIndicator(Modifier.fillMaxWidth())
         return
     }
     if (g == null) {
@@ -138,22 +159,27 @@ fun HostSocialScreen(model: AdegaViewModel) {
     val requests = snapshot?.rows("requests").orEmpty()
     if (requests.isEmpty()) Notice("Sem pedidos pendentes.")
     requests.forEach { r ->
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Text(r.getString("display_name"))
-                if (r.getString("state") == "PENDING")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { host("approve", r.getString("id")) }, enabled = !busy) {
-                            Text("Aprovar")
+        key(r.getString("id")) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(r.getString("display_name"))
+                    if (r.getString("state") == "PENDING")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { host("approve", r.getString("id")) },
+                                enabled = !busy,
+                            ) {
+                                Text("Aprovar")
+                            }
+                            OutlinedButton(
+                                onClick = { host("reject", r.getString("id")) },
+                                enabled = !busy,
+                            ) {
+                                Text("Rejeitar")
+                            }
                         }
-                        OutlinedButton(
-                            onClick = { host("reject", r.getString("id")) },
-                            enabled = !busy,
-                        ) {
-                            Text("Rejeitar")
-                        }
-                    }
-                else Text("Aprovado · aguarda entrada do convidado")
+                    else Text("Aprovado · aguarda entrada do convidado")
+                }
             }
         }
     }
@@ -161,23 +187,25 @@ fun HostSocialScreen(model: AdegaViewModel) {
     val guests = snapshot?.rows("guests").orEmpty()
     if (guests.isEmpty()) Notice("Ainda ninguém entrou.")
     guests.forEach { guest ->
-        val id = guest.getString("id")
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                Modifier.size(44.dp).background(Raised, CircleShape),
-                contentAlignment = Alignment.Center,
+        key(guest.getString("id")) {
+            val id = guest.getString("id")
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    guest.getString("display_name").take(1).uppercase(),
-                    style = AdegaType.titleMedium,
-                    color = Gold,
-                )
+                Box(
+                    Modifier.size(44.dp).background(Raised, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        guest.getString("display_name").take(1).uppercase(),
+                        style = AdegaType.titleMedium,
+                        color = Gold,
+                    )
+                }
+                Text(guest.getString("display_name"), Modifier.weight(1f))
+                TextButton(onClick = { editingGuest = id }, enabled = !busy) { Text("Gerir") }
             }
-            Text(guest.getString("display_name"), Modifier.weight(1f))
-            TextButton(onClick = { editingGuest = id }, enabled = !busy) { Text("Gerir") }
         }
     }
     guests
@@ -250,7 +278,7 @@ fun HostSocialScreen(model: AdegaViewModel) {
     MusicPanel(
         snapshot!!,
         busy,
-        { body, after -> call("/music", body, after) },
+        { body, after -> call("/music", body, after = after) },
         { body, success -> model.socialHost("/catalog/search", body, success, { message = it }) },
         { host("remove_music", it) },
     )
@@ -288,28 +316,42 @@ internal fun GuestSocialScreen(model: AdegaViewModel, visit: GuestVisit, exit: (
     var token by visit.token
     var snapshot by visit.snapshot
     var message by visit.message
+    var syncError by visit.syncError
     val busy = model.state.busy
-    fun call(path: String, body: JSONObject? = null, success: (JSONObject) -> Unit) {
+    fun call(
+        path: String,
+        body: JSONObject? = null,
+        poll: Boolean = false,
+        success: (JSONObject) -> Unit,
+    ) {
         model.socialGuest(
             path,
             token,
             body,
-            success,
+            {
+                syncError = ""
+                success(it)
+            },
             { msg, ended ->
-                message = msg
+                if (poll && !ended) syncError = msg
+                else {
+                    syncError = ""
+                    message = msg
+                }
                 if (ended) {
                     token = null
                     pending = null
                     snapshot = null
                 }
             },
+            poll,
         )
     }
-    fun refresh() {
+    fun refresh(poll: Boolean = false) {
         if (token != null)
-            call("") {
+            call("", poll = poll) {
                 snapshot = it
-                message = ""
+                if (!poll) message = ""
             }
         else
             pending?.let { p ->
@@ -319,6 +361,7 @@ internal fun GuestSocialScreen(model: AdegaViewModel, visit: GuestVisit, exit: (
                         "request_id" to p.getString("request_id"),
                         "handle" to p.getString("handle"),
                     ),
+                    poll = poll,
                 ) { result ->
                     when (result.getString("state")) {
                         "PENDING" -> message = "A aguardar aprovação do anfitrião."
@@ -344,9 +387,10 @@ internal fun GuestSocialScreen(model: AdegaViewModel, visit: GuestVisit, exit: (
             }
     }
     val remoteMode = model.state.identity?.role == "GUEST"
-    LaunchedEffect(remoteMode) {
-        while (!remoteMode) {
-            if (!model.state.busy) refresh()
+    LaunchedEffect(remoteMode, model.foreground) {
+        while (!remoteMode && model.foreground) {
+            model.awaitSocialSlot()
+            if (model.state.identity == null && model.guestVisit === visit) refresh(poll = true)
             delay(4000)
         }
     }
@@ -394,6 +438,7 @@ internal fun GuestSocialScreen(model: AdegaViewModel, visit: GuestVisit, exit: (
             }
         }
         if (message.isNotBlank()) Notice(message)
+        Notice(syncError, true)
         if (pending != null) {
             Heading("À espera do anfitrião")
             LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -463,7 +508,7 @@ internal fun GuestSocialScreen(model: AdegaViewModel, visit: GuestVisit, exit: (
                                 after()
                             }
                         },
-                        { body, success -> call("/catalog/search", body, success) },
+                        { body, success -> call("/catalog/search", body, success = success) },
                     )
                 }
         }

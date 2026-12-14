@@ -118,11 +118,12 @@ internal fun Preferences(model: AdegaViewModel) {
     }
     TextButton(onClick = { diagnostics = !diagnostics }) { Text("Diagnóstico do comando") }
     if (diagnostics) {
-        Notice("Pedidos aceites · ${state.pointerAccepted}")
-        state.pointerLatencyMs?.let { Notice("Tempo de resposta · ≈ $it ms") }
+        Notice("Pedidos aceites · ${model.stats.accepted}")
+        model.stats.latencyMs?.let { Notice("Tempo de resposta · ≈ $it ms") }
         Notice("Para configurar a rede, termina sessão e abre as opções avançadas.")
     }
     Notice("ADEGA Remote · $version")
+    UpdatePreference()
     OutlinedButton(
         onClick = { confirm = true },
         enabled = !state.busy,

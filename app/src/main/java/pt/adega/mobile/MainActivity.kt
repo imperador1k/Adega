@@ -1,6 +1,10 @@
 package pt.adega.mobile
 
 import android.content.pm.PackageManager
+import androidx.compose.runtime.CompositionLocalProvider
+import pt.adega.mobile.ui.LocalUpdates
+import pt.adega.mobile.ui.UpdateDialog
+import pt.adega.mobile.updates.UpdateViewModel
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -49,15 +53,19 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         model = ViewModelProvider(this)[AdegaViewModel::class.java]
         networkAllowed = hasNetworkPermission()
+        val updates = ViewModelProvider(this)[UpdateViewModel::class.java]
         setContent {
             AdegaTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
                         !networkAllowed ->
                             NetworkPermission { permissionLauncher.launch(localPermission) }
-                        else -> AdegaScreen(model)
+                        else -> CompositionLocalProvider(LocalUpdates provides updates) {
+                            AdegaScreen(model)
+                        }
                     }
                 }
+                UpdateDialog(updates, this@MainActivity)
             }
         }
     }

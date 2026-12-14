@@ -146,7 +146,7 @@ internal fun Welcome(model: AdegaViewModel) {
                     color = Soft,
                 )
             }
-            AnimatedVisibility(advanced) { ConnectionOptions(model) }
+            AnimatedVisibility(advanced) { Column { ConnectionOptions(model); UpdatePreference() } }
         }
     }
 }

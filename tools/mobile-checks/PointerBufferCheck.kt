@@ -12,7 +12,7 @@ fun main() {
     b.move(50.0, 50.0); check(b.take() == PointerCommand.Tap); check(!b.pending)
     b.tap(); b.tap(); check(b.take() == PointerCommand.Tap && b.take() == null)
     b.move(10.0, 5.0); b.tap(); b.clear(); check(!b.pending && b.take() == null)
-    val state = MobileState(identity = Identity("OWNER", "Owner"), control = ControlState(Controller("OWNER", 1, 100), true, 10), busy = true, pointerSending = true)
+    val state = MobileState(identity = Identity("OWNER", "Owner"), control = ControlState(Controller("OWNER", 1, 100), true, 10), busy = true)
     check(state.canTrackPointer && !state.canSend)
     check(!state.copy(control = null).canTrackPointer)
     check(!state.copy(control = ControlState(Controller("ADMIN", 2, 100), false, 10)).canTrackPointer)
