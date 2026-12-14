@@ -9,6 +9,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import pt.adega.mobile.BuildConfig
 import pt.adega.mobile.domain.LanAddress
 import pt.adega.mobile.domain.ControlState
 import pt.adega.mobile.domain.Controller
@@ -18,10 +19,11 @@ import pt.adega.mobile.domain.PilotConnection
 import java.net.HttpURLConnection
 import java.net.URL
 
-// Cliente debug: HTTPS no Wi-Fi; modos de diagnóstico mantidos.
+// HTTPS no Wi-Fi. Transportes de diagnóstico apenas na variante debug.
 class ApiFailure(val status: Int, val code: String, val activeSessionId: String? = null) : Exception(code)
 class LoginResult(val token: String, val identity: Identity, val trusted: TrustedSession? = null)
-class AdegaRepository(connection: PilotConnection = PilotConnection.EMULATOR, address: String = LanAddress.DEFAULT) {
+class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) PilotConnection.EMULATOR else PilotConnection.WIFI, address: String = LanAddress.DEFAULT) {
+    init { require(BuildConfig.DEBUG || connection == PilotConnection.WIFI) }
     private val secure = connection.secure
     private val base = connection.baseUrl
     private val dns = if (secure) object : Dns {

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import android.app.Application
+import pt.adega.mobile.BuildConfig
 import androidx.lifecycle.AndroidViewModel
 import pt.adega.mobile.data.TrustedSession
 import pt.adega.mobile.data.TrustedSessionStore
@@ -135,7 +136,9 @@ class AdegaViewModel(application: Application) : AndroidViewModel(application) {
     }
     var connection by mutableStateOf(PilotConnection.WIFI)
         private set
+    val diagnosticsEnabled: Boolean get() = BuildConfig.DEBUG
     fun selectConnection(value: PilotConnection) {
+        if (!diagnosticsEnabled && value != PilotConnection.WIFI) return
         if (state.busy || state.identity != null || state.pendingSwitch != null || closed || hasSavedSession) return
         connection = value
         repository.closeInput()

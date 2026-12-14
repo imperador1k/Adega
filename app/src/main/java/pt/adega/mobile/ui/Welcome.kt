@@ -243,7 +243,7 @@ private fun ConnectionOptions(model: AdegaViewModel) {
                 Text("Guardar endereço")
             }
         }
-        if (!model.hasSavedSession) {
+        if (model.diagnosticsEnabled && !model.hasSavedSession) {
             Notice(
                 "Desenvolvimento · USB e emulador requerem túnel SSH. Para USB configura também adb reverse."
             )

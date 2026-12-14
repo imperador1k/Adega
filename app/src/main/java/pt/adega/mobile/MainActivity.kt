@@ -1,6 +1,5 @@
 package pt.adega.mobile
 
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -8,15 +7,12 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import pt.adega.mobile.ui.AdegaScreen
@@ -29,8 +25,6 @@ class MainActivity : ComponentActivity() {
     private var networkAllowed by mutableStateOf(false)
     private var started = false
     private var modelForeground = false
-    private val debug
-        get() = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
     private val localPermission = "android.permission.ACCESS_LOCAL_NETWORK"
     private val permissionLauncher =
@@ -43,7 +37,7 @@ class MainActivity : ComponentActivity() {
 
     private fun syncPermission() {
         networkAllowed = hasNetworkPermission()
-        val shouldRun = debug && started && networkAllowed
+        val shouldRun = started && networkAllowed
         if (shouldRun != modelForeground) {
             modelForeground = shouldRun
             if (shouldRun) model.onForeground() else model.onBackground()
@@ -59,10 +53,6 @@ class MainActivity : ComponentActivity() {
             AdegaTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
-                        !debug ->
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Versão de desenvolvimento indisponível.")
-                            }
                         !networkAllowed ->
                             NetworkPermission { permissionLauncher.launch(localPermission) }
                         else -> AdegaScreen(model)
