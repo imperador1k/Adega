@@ -1,0 +1,20 @@
+@startuml
+[*] --> Pending : visitor requests access
+Pending --> Approved : Owner/Admin approves
+Pending --> Rejected : Owner/Admin rejects
+Pending --> Expired : deadline reached
+Pending --> Invalidated : gathering ends
+Approved --> Redeemed : private handle exchanged once
+Approved --> Expired : redemption deadline reached
+Approved --> Invalidated : gathering ends / grant revoked
+Redeemed --> [*]
+Rejected --> [*]
+Expired --> [*]
+Invalidated --> [*]
+note right of Approved
+  Approval alone is not a session.
+  Redemption checks active gathering,
+  grant validity and one-time handle atomically.
+  Unredeemed expired grant is unusable.
+end note
+@enduml

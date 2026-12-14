@@ -1,0 +1,44 @@
+@startuml
+hide circle
+skinparam linetype ortho
+entity accounts
+entity devices
+entity sessions
+entity gatherings
+entity access_requests
+entity guest_access
+entity guest_permissions
+entity control_leases
+entity control_requests
+entity entertainment_applications
+entity application_actions
+entity music_requests
+entity votes
+entity audit_events
+accounts ||--o{ devices
+accounts |o--o{ sessions
+devices |o--o{ sessions
+accounts ||--o{ gatherings : creates
+gatherings ||--o{ access_requests
+access_requests ||--o| guest_access
+gatherings ||--o{ guest_access
+guest_access ||--o{ guest_permissions
+guest_access |o--o{ sessions
+sessions ||--o{ control_leases
+sessions ||--o{ control_requests
+entertainment_applications ||--o{ application_actions
+gatherings ||--o{ music_requests
+sessions ||--o{ music_requests
+music_requests ||--o{ votes
+accounts |o--o{ votes
+guest_access |o--o{ votes
+accounts |o--o{ audit_events
+guest_access |o--o{ audit_events
+note right of sessions
+  Permanent identity or guest grant, XOR.
+  One active session per identity.
+end note
+note right of control_leases
+  At most one held lease globally.
+end note
+@enduml

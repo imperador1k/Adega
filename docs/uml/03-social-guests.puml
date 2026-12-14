@@ -1,0 +1,51 @@
+@startuml
+left to right direction
+skinparam shadowing false
+actor Administrator as Admin
+actor Owner
+actor Visitor
+actor Guest
+Owner --|> Admin
+rectangle "ADEGA — Social and guests" {
+ usecase "UC-20\nStart gathering" as U20
+ usecase "UC-21\nRequest guest access" as U21
+ usecase "UC-22\nReview pending requests" as U22
+ usecase "UC-23\nApprove guest access" as U23
+ usecase "UC-24\nReject guest request" as U24
+ usecase "UC-25\nView active guests" as U25
+ usecase "UC-26\nConfigure guest permissions" as U26
+ usecase "UC-27\nExtend guest access" as U27
+ usecase "UC-28\nRevoke guest access" as U28
+ usecase "UC-29\nEnd gathering" as U29
+ usecase "UC-30\nInvalidate all guest sessions" as U30
+ usecase "UC-31\nEnable / disable Party Mode" as U31
+ usecase "UC-32\nSuggest a song" as U32
+ usecase "UC-33\nVote for a song" as U33
+ usecase "UC-34\nView shared queue" as U34
+ usecase "UC-35\nModerate music requests" as U35
+}
+Visitor -- U21
+Admin -- U20
+Admin -- U22
+Admin -- U23
+Admin -- U24
+Admin -- U25
+Admin -- U26
+Admin -- U27
+Admin -- U28
+Admin -- U29
+Admin -- U31
+Admin -- U32
+Admin -- U33
+Admin -- U34
+Admin -- U35
+Guest -- U32
+Guest -- U33
+Guest -- U34
+U23 ..> U26 : <<include>>
+U29 ..> U30 : <<include>>
+note right of U32
+ Guest social actions require an active
+ gathering, enabled Party Mode and permission.
+end note
+@enduml

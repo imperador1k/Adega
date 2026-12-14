@@ -1,0 +1,34 @@
+@startuml
+actor User
+participant "Mobile client" as App
+participant "Identity service" as Auth
+database SQLite as DB
+User -> App: Sign in
+App -> Auth: account + password + device proof/new label
+Auth -> DB: verify account/device
+alt valid credentials, another session exists
+  Auth --> App: 409 SESSION_ACTIVE + session ID
+  App -> User: Confirm switch?
+  alt confirmed
+    User -> App: Confirm
+    App -> Auth: login + replace_session_id
+    group BEGIN IMMEDIATE
+      Auth -> DB: verify exact current session
+      alt session unchanged
+        Auth -> DB: end old lease and session\nregister device / issue new session
+        DB --> Auth: commit
+        Auth --> App: new token (no lease)
+      else stale confirmation
+        Auth --> App: 409; no silent takeover
+      end
+    end
+  else cancelled
+    App -> User: Keep previous session
+  end
+else valid and no session
+  Auth -> DB: atomically register/issue session
+  Auth --> App: token
+else invalid
+  Auth --> App: 401
+end
+@enduml

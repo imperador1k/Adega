@@ -1,0 +1,19 @@
+@startuml
+actor Visitor
+actor Administrator as Admin
+participant "Guest web" as Web
+participant "Gathering service" as S
+database SQLite as DB
+Visitor -> Web: scan permanent QR, enter name
+Web -> S: request access
+S -> DB: store request + handle verifier
+S --> Web: private handle
+Admin -> S: list pending requests
+Admin -> S: approve + grant permissions
+S -> DB: verify open gathering; approve atomically
+Web -> S: poll with handle
+S --> Web: approved
+Web -> S: redeem handle
+S -> DB: recheck grant, redeem once, issue session
+S --> Web: guest session (no lease)
+@enduml

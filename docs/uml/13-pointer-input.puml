@@ -1,0 +1,19 @@
+@startuml
+actor Owner
+participant Mobile
+participant "WSS transport" as WS
+participant "Serialized executor" as C
+participant "Linux adapter" as Linux
+Owner -> Mobile: move / drag / scroll
+Mobile -> WS: typed input + generation + sequence
+WS -> C: validated bounded message
+alt valid session, role, current lease/generation
+  C -> Linux: dispatch allowed input
+  Linux --> C: result
+else stale or forbidden
+  C --> WS: reject
+end
+... disconnect / watchdog expiry ...
+WS -> C: invalidate input stream
+C -> Linux: release held buttons and keys
+@enduml

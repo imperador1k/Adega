@@ -1,0 +1,20 @@
+@startuml
+[*] --> Active : successful authentication or redemption
+Active --> Active : same-device reconnect / validate
+Active --> Revoked : confirmed device switch / account or device revoked
+Active --> Revoked : guest access revoked / gathering ends
+Active --> SignedOut : logout
+Active --> Expired : expiry reached
+Revoked --> [*]
+SignedOut --> [*]
+Expired --> [*]
+note right of Active
+  New session never grants control automatically.
+  Parent account/device or guest grant must be valid.
+  Network disconnect alone need not revoke login.
+end note
+note bottom of Revoked
+  Terminal states release associated lease.
+  Reauthentication creates a new session.
+end note
+@enduml

@@ -1,0 +1,21 @@
+@startuml
+[*] --> Active : Owner/Admin starts gathering
+state Active {
+  [*] --> PartyOff
+  PartyOff --> PartyOn : Owner/Admin enables
+  PartyOn --> PartyOff : Owner/Admin disables
+}
+Active --> Closed : confirmed end / revoke all guest access
+Active --> Closed : backend restart [proposed fail-closed policy]
+Closed --> [*]
+note right of Active
+  At most one active gathering (proposal).
+  Party Mode does not grant a control lease.
+end note
+note right of Closed
+  Revoke guest sessions and lease;
+  invalidate pending access/control requests;
+  disable Party Mode, cancel pending songs;
+  preserve permanent sessions.
+end note
+@enduml

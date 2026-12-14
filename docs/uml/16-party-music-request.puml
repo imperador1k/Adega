@@ -1,0 +1,17 @@
+@startuml
+actor Guest
+actor Admin
+participant "Party service" as S
+database SQLite as DB
+Guest -> S: suggest song
+S -> DB: validate session, active gathering, party and permission
+alt allowed
+ S -> DB: insert pending request
+ S --> Guest: accepted into local suggestions
+ Admin -> S: approve suggestion
+ S -> DB: update status
+else denied
+ S --> Guest: forbidden
+end
+note over S: No Spotify playback implied
+@enduml

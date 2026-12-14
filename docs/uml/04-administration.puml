@@ -1,0 +1,26 @@
+@startuml
+left to right direction
+skinparam shadowing false
+actor Owner
+rectangle "ADEGA — Owner administration" {
+ usecase "UC-36\nManage permanent accounts" as U36
+ usecase "UC-37\nReview audit history" as U37
+ usecase "UC-38\nManage security configuration" as U38
+ usecase "UC-39\nInspect and manage services" as U39
+ usecase "UC-40\nShut down computer" as U40
+ usecase "UC-41\nRestart computer" as U41
+ usecase "UC-42\nManage system settings" as U42
+ usecase "UC-43\nConfirm power operation" as U43
+ usecase "UC-44\nPower on remotely\n(future)" as U44
+}
+Owner -- U36
+Owner -- U37
+Owner -- U38
+Owner -- U39
+Owner -- U40
+Owner -- U41
+Owner -- U42
+Owner -- U44
+U40 ..> U43 : <<include>>
+U41 ..> U43 : <<include>>
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+actor Owner
+participant "Control API" as API
+participant "Serialized control executor" as C
+participant "Linux adapter" as Linux
+database SQLite as DB
+Owner -> API: acquire control (bearer)
+API -> C: authenticated claim
+C -> DB: validate role and current lease
+alt priority permitted
+  C -> Linux: release held keys/buttons
+  C -> DB: atomically end old lease, create new generation
+  C --> API: lease + generation
+  API --> Owner: control granted
+else denied
+  C --> API: conflict/forbidden
+  API --> Owner: no transfer
+end
+@enduml

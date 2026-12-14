@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor Administrator as Admin
+actor Owner
+actor Guest
+Owner --|> Admin
+rectangle "ADEGA — Identity and control" {
+ usecase "UC-01\nSign in / reconnect" as U01
+ usecase "UC-02\nManage own devices" as U02
+ usecase "UC-03\nSwitch active device" as U03
+ usecase "UC-04\nSign out" as U04
+ usecase "UC-05\nView controller" as U05
+ usecase "UC-06\nAcquire available control" as U06
+ usecase "UC-07\nRelease control" as U07
+ usecase "UC-08\nTake control from guest" as U08
+ usecase "UC-09\nTake control from administrator" as U09
+ usecase "UC-10\nRequest delegated control" as U10
+ usecase "UC-11\nDelegate control to guest" as U11
+ usecase "UC-12\nInvalidate previous session" as U12
+}
+Admin -- U01
+Admin -- U02
+Admin -- U03
+Admin -- U04
+Admin -- U05
+Admin -- U06
+Admin -- U07
+Admin -- U08
+Admin -- U11
+Owner -- U09
+Guest -- U04
+Guest -- U05
+Guest -- U07
+Guest -- U10
+U03 ..> U12 : <<include>>
+@enduml

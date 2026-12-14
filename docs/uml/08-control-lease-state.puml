@@ -1,0 +1,20 @@
+@startuml
+[*] --> Held : authorised acquire / delegate / takeover
+Held --> Held : valid heartbeat / renew deadline
+Held --> Released : holder releases
+Held --> Revoked : preemption / session or grant invalidated
+Held --> Expired : connection watchdog deadline
+Released --> [*]
+Revoked --> [*]
+Expired --> [*]
+note right of Held
+  Lease bound to session and generation.
+  Global arbiter serializes transfer and dispatch.
+  New owner receives a new lease, not this lease.
+end note
+note bottom of Revoked
+  All terminal paths discard stale input,
+  release held keys/buttons and clear current lease
+  only if this lease is still current.
+end note
+@enduml

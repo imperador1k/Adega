@@ -1,0 +1,16 @@
+@startuml
+actor Administrator as Admin
+participant API
+participant "Serialized lifecycle/control executor" as C
+participant "Linux adapter" as L
+database SQLite as DB
+Admin -> API: end gathering
+API -> C: authenticate + authorise
+C -> DB: inspect gathering and guest lease
+opt guest holds input (defensive cleanup)
+  C -> L: release held input
+end
+C -> DB: BEGIN IMMEDIATE\nend gathering, disable party\nrevoke guest grants/sessions/leases\ninvalidate pending requests\ncancel pending music; audit; COMMIT
+C --> API: ended (idempotent)
+API --> Admin: success
+@enduml

@@ -1,0 +1,112 @@
+@startuml
+hide methods
+skinparam classAttributeIconSize 0
+class Account { 
+  id
+  role: Role
+  status
+}
+class Device {
+  id
+  credentialVerifier
+  revokedAt?
+}
+class Session {
+  id
+  tokenVerifier
+  status
+  expiresAt
+}
+class Gathering {
+  id
+  status
+  partyModeEnabled
+  startedAt
+  endedAt?
+}
+class AccessRequest {
+  id
+  displayName
+  handleVerifier
+  state
+  expiresAt
+}
+class GuestAccess {
+  id
+  displayName
+  permissions: Set<Permission>
+  expiresAt?
+  revokedAt?
+}
+class ControlLease {
+  id
+  generation
+  deadline
+  endedAt?
+}
+class ControlState {
+  generation
+}
+class EntertainmentApplication {
+  id
+  enabled
+  supportedActions
+  guestSafeActions
+}
+class MusicRequest {
+  id
+  title
+  artist?
+  status
+}
+class Vote {
+  participantKey
+  createdAt
+}
+class AuditEvent {
+  id
+  actorRef?
+  eventType
+  occurredAt
+}
+enum Role {
+  OWNER
+  ADMIN
+}
+Account "1" -- "0..*" Device : registers
+Account "0..1" -- "0..*" Session : authenticates
+Device "0..1" -- "0..*" Session : binds
+Account "1" -- "0..*" Gathering : starts
+Gathering "1" -- "0..*" AccessRequest
+Gathering "1" -- "0..*" GuestAccess
+AccessRequest "1" -- "0..1" GuestAccess : approves
+GuestAccess "0..1" -- "0..*" Session : authorises
+Session "1" -- "0..*" ControlLease : holds over time
+ControlState "1" --> "0..1" ControlLease : current
+Gathering "1" -- "0..*" MusicRequest
+Session "1" -- "0..*" MusicRequest : submits
+MusicRequest "1" -- "0..*" Vote
+Account ..> Role
+note right of Session
+  Permanent: account + matching device
+  Guest: GuestAccess only
+  At most one active session per identity
+end note
+note right of ControlState
+  One system-wide instance
+  At most one active lease globally
+end note
+note bottom of Vote
+  Unique request + participantKey
+  Account or GuestAccess identity
+end note
+note bottom of EntertainmentApplication
+  Allowlisted configuration
+  OS adapter outside domain
+end note
+note bottom of AuditEvent
+  Actor reference may be a guest,
+  permanent account or system.
+  No credentials or raw input.
+end note
+@enduml
