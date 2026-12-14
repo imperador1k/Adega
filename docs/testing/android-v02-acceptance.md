@@ -1,0 +1,8 @@
+# Mobile v0.2 acceptance
+
+1. Commit/backup current app sources. Extract the cumulative ZIP into the project root (not into app). Merge any locally modified debug manifest. Keep the existing Gradle config. Test first with targetSdk 36; then restore 37, sync, rebuild, and grant local-network permission on Android 17. If denied, open Android app permissions. Permission remains unverified until tested.
+2. Keep Core 0.5-dev running in simulation on Windows localhost 8766. No init or new accounts. Build `./gradlew.bat :app:assembleDebug` in PowerShell, run debug on emulator.
+3. Sign in with a development account; confirm a session switch if necessary. Verify no control is granted just by login. Acquire control, select Comando.
+4. Swipe on touchpad horizontally/vertically; the acknowledged request count should increase. Tap briefly: count should increment. A stationary long press and second-finger gesture must not trigger a new click. Try sensitivity 50%, 100%, 200%. Scroll outside pad to access explicit click/scroll/audio controls. Check that the discrete double click returns simulation acknowledgment.
+5. Release control, or let another authorized Owner take control; touchpad must disable after state refresh or rejection. Background app >35s; return, refresh, confirm no automatic acquisition. Stop Flask and test a command: error and no replay after restart. No real cursor movement should occur on Acer in any of these tests.
+6. Run original and new standalone model checks with kotlinc if installed. Compile the domain sources with each check file separately and `-include-runtime -d` to a temporary JAR; run via `java -jar`. Expected: 9 and 13 checks passed respectively. No generated JAR belongs in Git.
