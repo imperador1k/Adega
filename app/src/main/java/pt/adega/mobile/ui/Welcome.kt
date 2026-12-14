@@ -49,7 +49,9 @@ internal fun Welcome(model: AdegaViewModel) {
     var forget by remember { mutableStateOf(false) }
     var advanced by remember { mutableStateOf(false) }
     if ((guest || state.identity?.role == "GUEST") && !model.hasSavedSession && secure) {
-        GuestSocialScreen(model) { guest = false }
+        Box(Modifier.widthIn(max = 720.dp).fillMaxSize().padding(horizontal = Design.gutter)) {
+            GuestSocialScreen(model) { guest = false }
+        }
         return
     }
     BackHandler(advanced || pending != null || host) {

@@ -21,13 +21,14 @@ internal fun RemoteScreen(state: MobileState, model: AdegaViewModel) {
     var options by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
         val compact = maxHeight < 320.dp && maxWidth >= 320.dp
+        val showLabel = !compact && maxWidth > 320.dp
         @Composable fun keys() {
             FilledTonalIconButton(onClick = { model.action("app.home") }, enabled = state.canSend,
                 modifier = Modifier.size(Design.touch)) { Mark(R.drawable.ic_house, "Voltar à ADEGA") }
             Button(onClick = { keyboard = true }, enabled = state.canTrackPointer, shape = Design.radius,
                 contentPadding = PaddingValues(12.dp), modifier = Modifier.heightIn(min = Design.touch)) {
                 Mark(R.drawable.ic_keyboard, "Teclado remoto")
-                if (!compact && maxWidth > 320.dp) {
+                if (showLabel) {
                     Spacer(Modifier.width(8.dp))
                     Text("Teclado")
                 }
