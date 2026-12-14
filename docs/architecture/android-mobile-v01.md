@@ -1,0 +1,14 @@
+# ADEGA Mobile v0.1 — emulator integration
+
+2026-12-14. Development slice only. Existing Compose Empty Activity, package `pt.adega.mobile`, min API 26 assumed. Existing Gradle configuration is retained. No new external dependency is added; relies on the standard template's Material3, Activity Compose and AndroidX lifecycle ViewModel (normally transitively available through Activity). If those are missing, inspect the existing version catalog rather than blindly upgrading.
+
+## Design
+- `MainActivity`: Compose host, lifecycle callbacks and debug-only gate. `FLAG_SECURE` prevents ordinary screenshots and recent-task previews.
+- `domain/Models.kt`: immutable UI-facing identity/control types and application catalog. `canSend`/`canAcquire` are presentation hints; the backend remains authoritative.
+- `data/AdegaRepository.kt`: HTTP/JSON, fixed emulator host `10.0.2.2:8766`, bounded timeouts, no redirects, no secrets logged, no automatic application-level retries. Login checks server version and simulation mode.
+- `ui/AdegaViewModel.kt`: single background executor; state updates on main thread. A token exists in memory only. Explicit session switch uses server-provided session ID; re-entry of password required. One outstanding request, no queued input. Foreground-only renewal/polling every ten seconds; no implicit control acquisition. On stop, control state cleared and renewal stops (one in-flight request may still complete). Server watchdog expires the lease. UI refresh on return. No persistence of device credentials yet: fresh login creates a new registered device entry; clean-up/device management pending. Process death requires login again and may require a deliberate device switch.
+- `ui/AdegaScreen.kt`: PT-PT UI, dark colour palette, login, home, discrete remote controls, social placeholder, settings/logout. No continuous gesture or drag.
+- `src/debug`: manifest overlay grants Internet only to debug build and permits HTTP only to emulator alias. Release activity is disabled. Never use real passwords; debug HTTP is not encrypted. Do not bind the backend to 0.0.0.0 or use Linux pilot for this Android milestone.
+
+## Limitations
+No Android SDK/Gradle project was supplied or available in the authoring environment. Full Android compilation, manifest merge and emulator tests are pending. Kotlin compiler ran nine pure model checks. No change to the server or database. No claim of Android UI execution. Future work: typed action arguments in the domain, real touchpad with coalescing/sequence, WSS, TLS trust and pairing, persistent secure device credential, guests, responsive UI and accessibility testing. The UI serializes all requests for now; heartbeat can be delayed by a busy request and may expire safely rather than replay commands. No device discovery or power management.
