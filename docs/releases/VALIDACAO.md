@@ -20,18 +20,21 @@ A regressão permanente `SyncTest.delayedHeartbeatDoesNotChangePixelsOrBlockInpu
 
 | Verificação | Resultado |
 | --- | --- |
+| Compilação final | `assembleDebug`, `compileDebugAndroidTestKotlin` e `assembleRelease` concluídos. A variante release foi otimizada pelo R8 e ficou sem assinatura. O Gradle manteve a biblioteca nativa de desenho AndroidX sem remover os símbolos na variante debug |
+| Lint | A primeira execução conjunta parou por um erro interno do detetor AndroidX ExperimentalDetector. A execução isolada e a repetição final de `lintRelease` passaram sem desativar detetores. Resultado final de 0 erros, 21 avisos e 2 sugestões. Os avisos referem versões disponíveis, recursos não usados, variantes de ícones, uma etiqueta redundante e recomendações de KTX e catálogo |
+| APK final | O aapt2 confirmou `pt.adega.mobile`, código 3, nome `1.0-rc1`, ausência da marca de depuração, cópias de segurança desativadas, HTTP bloqueado, autoridade do FileProvider e configuração de confiança específica para o Acer. O certificado público empacotado é idêntico, byte a byte, ao da variante release da RC1 |
 | Python, `backend/tests` | 220 testes aprovados |
 | Python, `tests` | 82 testes aprovados |
 | Python, `tools/deployment-checks` | 8 testes aprovados |
 | Kotlin, `tools/mobile-checks` | 11 programas executados, 188 verificações reportadas pelos próprios programas |
-| Testes Android locais, incluindo Robolectric API 35 | 24 testes no conjunto permanente, dos quais 19 novos |
+| Testes Android locais, incluindo Robolectric API 35 | 24 testes aprovados no conjunto permanente, dos quais 19 novos. Nenhum ignorado |
 | Casos de `androidTest` | 5 casos adicionais aprovados com adaptação temporária do executor e da regra Compose para JVM. A suite original foi compilada. ADB não detetou dispositivos |
 | Imagens em repouso | Com o heartbeat atrasado, bitmaps iguais antes, durante e depois da sincronização. Os movimentos e o teclado foram enviados em série após a resposta |
 | Três minutos simulados | Passaram as verificações de Social, scroll e estado global. O teste de convidado confirmou a reutilização do resultado e a suspensão em segundo plano |
 | Alteração de controlo e falhas | Passaram os casos de mudança de geração, ação em espera, perda de sessão, falha e recuperação de comunicação |
 | Teclado | O conteúdo do editor preservou o foco e o texto. O ensaio da janela completa não estabilizou no Espresso com Robolectric, pelo que o teste local isola o conteúdo real do diálogo. O IME e a janela no telefone continuam por validar |
 | Atualizador | Disponibilidade, repetição, adiamento, consulta manual, indisponibilidade, formatos inválidos, limites, redirecionamento, progresso, cancelamento por erro, hash, tamanho, identidade, código, certificado, APK de depuração e downgrade. As comparações de identidade Android usam dados de teste |
-| Website | `node --test release.test.mjs` com duas suites aprovadas e `npm run build` com distribuição desativada |
+| Website | `node --test release.test.mjs` com dois testes aprovados e `npm run build` com distribuição desativada |
 | Preparação da entrega | Build Tools 37 recusaram o binário sem assinatura. O preparador recusou a variante debug e uma impressão de certificado inesperada. Um pacote vazio de ensaio assinado com certificado descartável numa pasta temporária permitiu testar a preparação sem escrita pública, a recusa de hash diferente, a aprovação exata e a recusa de repetição do código. A compilação isolada do website continha os mesmos bytes do pacote de ensaio. Nada desse ensaio foi publicado |
 
 Os testes de rede em JVM usam respostas controladas, sem tocar na sessão real do Acer. Os resultados de JVM, dos testes Python e do website não substituem a aceitação física. As compilações e o lint foram executados localmente. O fluxo de GitHub Actions está versionado e não foi executado remotamente nesta entrega.
