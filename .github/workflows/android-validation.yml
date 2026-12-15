@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "app/**"
+      - "docs/releases/notes/**"
       - "gradle/**"
       - "*.gradle.kts"
       - ".github/workflows/android-validation.yml"
@@ -27,3 +28,13 @@ jobs:
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: Validar testes, lint e variantes sem segredos de distribuição
         run: bash gradlew --max-workers=2 testDebugUnitTest compileDebugAndroidTestKotlin lintRelease assembleDebug assembleRelease
+      - name: Confirmar identificador e notas do APK compilado
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          META=$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$APK")
+          CODE=$(sed -n "s/^package: name='pt[.]adega[.]mobile' versionCode='\([0-9]*\)'.*/\1/p" <<< "$META")
+          test -n "$CODE"
+          test -s "docs/releases/notes/$CODE.txt"
+          echo "Notas disponíveis para o código $CODE." >> "$GITHUB_STEP_SUMMARY"
