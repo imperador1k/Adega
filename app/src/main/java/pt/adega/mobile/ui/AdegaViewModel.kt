@@ -19,6 +19,8 @@ import org.json.JSONObject
 import pt.adega.mobile.data.AdegaRepository
 import pt.adega.mobile.data.ApiFailure
 import pt.adega.mobile.data.LanDiscovery
+import pt.adega.mobile.data.traceConnect
+import pt.adega.mobile.domain.ConnectCode
 import pt.adega.mobile.domain.MobileState
 import pt.adega.mobile.domain.SwitchRequest
 import pt.adega.mobile.domain.RemoteInputQueue
@@ -40,9 +42,10 @@ internal class GuestVisit {
 
 class AdegaViewModel internal constructor(
     application: Application,
+    private val search: ((String) -> Boolean) -> String? = LanDiscovery(application)::find,
     private val connect: (PilotConnection, String) -> SessionApi,
 ) : AndroidViewModel(application) {
-    constructor(application: Application) : this(application, ::AdegaRepository)
+    constructor(application: Application) : this(application, connect = ::AdegaRepository)
     var stats by mutableStateOf(PointerStats())
         private set
 
@@ -97,38 +100,44 @@ class AdegaViewModel internal constructor(
     var lanAddress by mutableStateOf(endpointPrefs.getString("address", LanAddress.DEFAULT) ?: LanAddress.DEFAULT)
         private set
     private var repository = connect(PilotConnection.WIFI, lanAddress)
-    fun updateLanAddress(value: String) {
-        val address = value.trim()
-        if (state.busy || state.identity != null || state.pendingSwitch != null || closed || !connection.secure) return
-        if (LanAddress.parse(address) == null) {
-            state = MobileState(message = "Introduz um endereço IPv4 privado válido.", error = true)
+    fun scanCode(text: String) {
+        val ip = ConnectCode.parse(text)
+        if (ip == null) {
+            state = state.copy(message = "Código inválido. Usa o QR de ADEGA Connect na televisão.", error = true)
             return
         }
-        repository.closeInput()
-        lanAddress = address
-        endpointPrefs.edit().putString("address", address).apply()
-        repository = connect(connection, address)
-        state = MobileState(message = "Endereço guardado. Liga-te novamente.")
+        traceConnect("qr.accepted")
+        discoverServer(ip)
     }
-    private val discovery = LanDiscovery(application)
+    fun updateLanAddress(value: String) {
+        val ip = ConnectCode.parse("ADEGA:1:" + value.trim())
+        if (ip == null) {
+            state = state.copy(message = "Introduz um endereço IPv4 privado válido.", error = true)
+            return
+        }
+        discoverServer(ip)
+    }
     private var initialDiscovery = false
-    fun discoverServer(forceSearch: Boolean = true) {
+    fun discoverServer() = discoverServer(null)
+    private fun discoverServer(explicit: String?) {
         if (!foreground || closed || state.busy || token != null || state.identity != null || state.pendingSwitch != null || !connection.secure) return
-        val current = lanAddress
-        state = state.copy(message = "A procurar a ADEGA na rede local…", error = false)
+        val current = endpointPrefs.getString("address", null)?.let { ConnectCode.parse("ADEGA:1:$it") }
+        state = state.copy(message = if (explicit == null) "A procurar a ADEGA na rede local…" else "A verificar a identidade da ADEGA…", error = false)
         runRequest(quiet = true, work = {
             var rejectedCertificate = false
             fun verify(address: String): Boolean {
                 val candidate = connect(PilotConnection.WIFI, address)
-                return try { candidate.verifyKiosk(); true }
-                catch (_: javax.net.ssl.SSLException) { rejectedCertificate = true; false }
-                catch (_: Exception) { false }
+                traceConnect("https.begin")
+                return try { candidate.verifyKiosk(); traceConnect("https.verified"); true }
+                catch (_: javax.net.ssl.SSLException) { traceConnect("https.tls-failed"); rejectedCertificate = true; false }
+                catch (_: ApiFailure) { traceConnect("https.health-failed"); false }
+                catch (_: Exception) { traceConnect("https.unreachable"); false }
                 finally { candidate.closeInput() }
             }
-            val verified = if (!forceSearch && verify(current)) current else {
-                val found = try { discovery.find(::verify) }
-                catch (_: IllegalStateException) { null }
-                found ?: current.takeIf { forceSearch && verify(it) }
+            val verified = if (explicit != null) explicit.takeIf(::verify) else {
+                val found = try { search(::verify) }
+                catch (_: RuntimeException) { traceConnect("nsd.unavailable"); null }
+                found ?: current?.takeIf { traceConnect("saved.begin"); verify(it) }
             }
             if (verified == null && rejectedCertificate) throw javax.net.ssl.SSLException("TLS")
             verified
@@ -137,12 +146,13 @@ class AdegaViewModel internal constructor(
                 initialDiscovery = false
                 state = state.copy(message = "Não encontrámos a ADEGA. Confirma o Wi-Fi e a permissão de rede local ou indica o IP do Acer.", error = true)
             } else {
-                if (address != lanAddress) {
+                if (address != lanAddress || current == null) {
                     repository.closeInput()
                     lanAddress = address
                     endpointPrefs.edit().putString("address", address).apply()
                     repository = connect(connection, address)
                 }
+                initialDiscovery = true
                 state = state.copy(message = "ADEGA encontrada. Identidade verificada.", error = false)
                 if (foreground && hasSavedSession) restoreSaved()
             }
@@ -297,7 +307,7 @@ class AdegaViewModel internal constructor(
         if (inFlight) resumePending = true
         else if (token == null && connection.secure && !initialDiscovery && !state.busy) {
             initialDiscovery = true
-            discoverServer(forceSearch = false)
+            discoverServer()
         } else if (token == null && hasSavedSession) restoreSaved() else refresh(quiet = true)
         main.postDelayed(tick, 10_000)
     }
@@ -458,15 +468,15 @@ class AdegaViewModel internal constructor(
     fun cancelSwitch() { if (!state.busy) state = state.copy(pendingSwitch = null, message = "", error = false) }
     fun refresh(quiet: Boolean = false) {
         val current = token ?: return
-        val search = connection.secure && offlineReads >= 1
+        val rediscover = connection.secure && offlineReads >= 1
         val address = lanAddress
         runRequest(quiet, work = {
             try {
                 address to repository.status(current)
             } catch (failure: java.io.IOException) {
-                if (!search || failure is javax.net.ssl.SSLException) throw failure
+                if (!rediscover || failure is javax.net.ssl.SSLException) throw failure
                 // Verify a changed DHCP address without sending credentials to an NSD hint.
-                val found = discovery.find { ip ->
+                val found = search { ip ->
                     val candidate = connect(PilotConnection.WIFI, ip)
                     try { candidate.verifyKiosk(); true }
                     catch (_: Exception) { false }

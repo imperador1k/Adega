@@ -138,11 +138,13 @@ internal fun Welcome(model: AdegaViewModel) {
                 ) {
                     Mark(R.drawable.ic_refreshcw)
                     Spacer(Modifier.width(8.dp))
-                    Text("Voltar a procurar a ADEGA")
+                    Text("Encontrar automaticamente")
                 }
+            if (secure) ScanButton(editable, model::scanCode)
             TextButton(onClick = { advanced = !advanced }, enabled = editable) {
+                if (secure) { Mark(R.drawable.ic_keyboard); Spacer(Modifier.width(8.dp)) }
                 Text(
-                    if (advanced) "Ocultar opções de ligação" else "Opções avançadas de ligação",
+                    if (advanced) "Ocultar opções de ligação" else if (secure) "Introduzir IP manualmente" else "Opções avançadas de ligação",
                     color = Soft,
                 )
             }
@@ -238,9 +240,9 @@ private fun ConnectionOptions(model: AdegaViewModel) {
             )
             TextButton(
                 { model.updateLanAddress(address) },
-                enabled = idle && address.trim() != model.lanAddress,
+                enabled = idle && address.isNotBlank(),
             ) {
-                Text("Guardar endereço")
+                Text("Verificar e guardar")
             }
         }
         if (model.diagnosticsEnabled && !model.hasSavedSession) {

@@ -60,4 +60,30 @@ class RealTlsTests(unittest.TestCase):
     def test_wrong_target(self): self.assertFalse(self.probe({'status':'ok','target':'xfce','bridge':True}))
     def test_http_failure(self): self.assertFalse(self.probe({'status':'ok','target':'adega-kiosk','bridge':True},503))
 
+
+class LegacyLeafTests(RealTlsTests):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Explicitly omit AKI to reproduce OpenSSL error 85 on modern Python.
+        import subprocess
+        base = cls.cert
+        ext = base/'ext'
+        ext.write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:adega.home.arpa\nauthorityKeyIdentifier=none\n')
+        def run(*args):
+            subprocess.run(['openssl', *args], cwd=base, check=True, capture_output=True)
+        run('req','-x509','-newkey','rsa:2048','-nodes','-subj','/CN=Test CA',
+            '-addext','basicConstraints=critical,CA:TRUE','-addext','keyUsage=critical,keyCertSign,cRLSign',
+            '-keyout','ca.key','-out','ca.pem')
+        run('req','-new','-key','server.key','-subj','/CN=Test','-out','req')
+        run('x509','-req','-in','req','-CA','ca.pem','-CAkey','ca.key','-CAcreateserial',
+            '-extfile','ext','-out','server.pem')
+
+    def test_strict_error_and_leaf_pin(self):
+        data = {'status':'ok','target':'adega-kiosk','bridge':True}
+        with patch.object(discovery, 'probe', wraps=discovery.probe) as observed:
+            self.assertTrue(self.probe(data))
+            self.assertEqual(observed.call_count, 2)
+        with patch.object(ssl,'PEM_cert_to_DER_cert',return_value=b'wrong'):
+            self.assertFalse(self.probe(data))
 if __name__=='__main__': unittest.main()

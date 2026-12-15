@@ -1,0 +1,1 @@
+ADEGA Connect com leitura de QR Code na televisão, pesquisa automática prioritária e validação do endereço antes de o guardar.

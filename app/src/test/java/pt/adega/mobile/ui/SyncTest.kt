@@ -52,7 +52,7 @@ class SyncTest {
 
         override fun closeInput() {}
 
-        override fun verifyKiosk() {}
+        override fun verifyKiosk() { failure?.let { throw it } }
 
         override fun login(account: String, password: String, replaceSessionId: String?) =
             LoginResult("test", Identity("OWNER", "Miguel"))
@@ -104,7 +104,7 @@ class SyncTest {
 
     private fun start(guest: Boolean = false, keyboard: Boolean = false) {
         model =
-            AdegaViewModel(ApplicationProvider.getApplicationContext<Application>()) { _, _ -> api }
+            AdegaViewModel(ApplicationProvider.getApplicationContext<Application>(), { null }) { _, _ -> api }
         model.onForeground()
         until { !model.state.busy }
         if (guest)
@@ -319,5 +319,46 @@ class SyncTest {
         until { model.state.control != null }
         assertFalse(model.state.canSend)
         assertEquals(1, api.actions.get())
+    }
+    @Test
+    fun connectOnlyPersistsVerifiedEndpoints() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = app.getSharedPreferences("adega_endpoint", 0)
+        prefs.edit().putString("address", "10.1.1.2").commit()
+        val searches = AtomicInteger()
+        model = AdegaViewModel(app, { verify ->
+            searches.incrementAndGet()
+            "10.1.1.3".takeIf(verify)
+        }) { _, _ -> api }
+        model.onForeground()
+        until { !model.state.busy }
+        assertEquals(1, searches.get())
+        assertEquals("10.1.1.3", model.lanAddress)
+        api.failure = javax.net.ssl.SSLException("test")
+        model.scanCode("ADEGA:1:10.1.1.4")
+        until { !model.state.busy }
+        assertTrue(model.state.error)
+        assertEquals("10.1.1.3", prefs.getString("address", null))
+        api.failure = null
+        model.scanCode("ADEGA:1:10.1.1.4")
+        until { !model.state.busy }
+        assertEquals("10.1.1.4", prefs.getString("address", null))
+        assertEquals(0, api.actions.get())
+        assertNull(model.state.identity)
+        compose.setContent { AdegaTheme { Surface { Welcome(model) } } }
+        compose.onNodeWithText("Ler QR Code").assertExists()
+        compose.waitForIdle()
+        java.io.File("build/connect.png").outputStream().use {
+            capture().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    @Test
+    fun strictQrGrammar() {
+        assertEquals("10.0.0.1", ConnectCode.parse("ADEGA:1:10.0.0.1"))
+        for (invalid in listOf("127.0.0.1", "8.8.8.8", "10.00.0.1", "10.0.0.1:9443",
+            "10.0.0.1/", "10.0.0.1\n", "10.0.0.1?x", "10.0.0.1@x", " 10.0.0.1"))
+            assertNull(ConnectCode.parse("ADEGA:1:$invalid"))
+        assertNull(ConnectCode.parse("ADEGA:2:10.0.0.1"))
     }
 }

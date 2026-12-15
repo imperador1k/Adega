@@ -32,7 +32,7 @@ def init(directory):
         ca_key = work/'ca.key'
         csr = work/'server.csr'
         ext = work/'ext.cnf'
-        ext.write_text(f'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:{host}\n', encoding='ascii')
+        ext.write_text(f'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:{host}\n', encoding='ascii')
         run('req','-x509','-newkey','rsa:2048','-nodes','-sha256','-days','730','-subj','/CN=ADEGA Local Pilot CA','-addext','basicConstraints=critical,CA:TRUE,pathlen:0','-addext','keyUsage=critical,keyCertSign,cRLSign','-keyout',ca_key,'-out',directory/'ca.pem')
         run('req','-new','-newkey','rsa:2048','-nodes','-subj',f'/CN={host}','-keyout',directory/'server.key','-out',csr)
         run('x509','-req','-in',csr,'-CA',directory/'ca.pem','-CAkey',ca_key,'-CAserial',work/'serial','-CAcreateserial','-days','365','-sha256','-extfile',ext,'-out',directory/'server.pem')
