@@ -113,3 +113,99 @@ function showSocial(){
  for(const song of social.music||[]){const c=el('div','',area);c.className='card';el('h3',song.title,c);el('p',song.artist||'',c);if(g.party_mode&&(host||social.permissions?.includes('VOTE_MUSIC')))btn('Votar',c,()=>call('social/music',{gathering_id:g.id,action:'vote',target_id:song.id}));if(host)btn('Remover',c,()=>change('remove_music',{target_id:song.id}));}
 }
 render();health();
+
+// Optional party controls. The Core bearer remains in this page's memory.
+(async function afterHours(){
+  let catalog
+  try{
+    const reply=await fetch('/api/party/catalog')
+    if(!reply.ok)return
+    catalog=await reply.json()
+  }catch{return}
+  const link=document.createElement('a')
+  link.href='/after/';link.className='party-link';link.textContent='After Hours   ·   Entrar com PIN'
+  $('welcome').prepend(link)
+  const host=document.createElement('details'), summary=document.createElement('summary')
+  summary.textContent='ADEGA Originals   /   After Hours'
+  host.append(summary);$('signed').prepend(host)
+  const panel=document.createElement('div'), status=document.createElement('p')
+  host.append(status,panel)
+  let state,previous,working=false
+  function add(tag,value=''){const item=document.createElement(tag);item.textContent=value;panel.append(item);return item}
+  function select(label,values){
+    const l=add('label',label),s=document.createElement('select')
+    l.append(s);for(const [v,t] of Object.entries(values))s.add(new Option(t,v))
+    return s
+  }
+  function btn(label,fn){const b=add('button',label);b.onclick=fn}
+  function draw(){
+    const s=state
+    panel.replaceChildren()
+    if(s.phase==='idle'){
+      const game=select('Jogo',catalog.games),group=add('input');group.value='Amigos';group.placeholder='Grupo';group.maxLength=36
+      const rounds=select('Rondas',{1:1,3:3,5:5,8:8,12:12,20:20});rounds.value='5'
+      const level=select('Intensidade máxima',catalog.levels)
+      const cat=select('Categoria',Object.fromEntries(['Todas',...catalog.categories].map(c=>[c,c])))
+      const diff=select('Dificuldade',{'Todas':'Todas','Fácil':'Fácil','Médio':'Médio','Difícil':'Difícil'})
+      const teams=select('Classificação',{no:'Individual',yes:'Equipas · Ouro e Cobre'})
+      const speed=select('Quiz',{no:'Só acertos',yes:'Bónus de rapidez'})
+      const spies=select('Impostores',{1:1,2:2,3:3,4:4})
+      btn('Abrir sala',()=>command('create',{game:game.value,group:group.value,rounds:+rounds.value,level:+level.value,
+        category:cat.value,difficulty:diff.value,teams:teams.value==='yes',speed:speed.value==='yes',spies:+spies.value}))
+      btn('Épocas e conquistas',()=>command('history',{group:group.value}))
+      btn('Criar pergunta da casa',()=>{
+        panel.replaceChildren()
+        add('h2','Pergunta da casa')
+        const input=(label)=>{const i=add('input');i.placeholder=label;return i}
+        const q=input('Pergunta'),opts=['Resposta certa','Alternativa 1','Alternativa 2','Alternativa 3'].map(input),note=input('Explicação')
+        btn('Guardar pergunta',()=>command('question',{prompt:q.value,choices:opts.map(i=>i.value),note:note.value}))
+        btn('Cancelar',draw)
+      })
+      return
+    }
+    add('h2',s.pin?'PIN · '+s.pin:s.title)
+    add('p',s.players.length+' em jogo · Ronda '+s.round+'/'+s.rounds)
+    if(s.prompt)add('p',s.prompt)
+    if(s.result)add('p',s.result.title)
+    if(s.phase==='judge')btn('Conseguiram · +100',()=>command('accept'))
+    if(s.phase!=='podium')btn(({lobby:'Começar',judge:'Sem pontos',result:s.round===s.rounds?'Mostrar pódio':'Próxima ronda'})[s.phase]||'Terminar fase',()=>command('next'))
+    if(!['result','podium','lobby'].includes(s.phase))btn('Saltar desafio',()=>command('skip'))
+    btn('Fechar sala',()=>{if(confirm('Fechar a sala para todos?'))command('close')})
+  }
+  async function command(command,fields={}){
+    if(working||!token||role!=='OWNER')return
+    const session=epoch
+    working=true
+    try{
+      const response=await fetch('/api/party/host',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({command,room:state?.room,step:state?.step,...fields}),signal:AbortSignal.timeout(8000)})
+      const data=await response.json()
+      if(session!==epoch)return
+      if(!response.ok){status.textContent=data.message||'Operação indisponível.';return}
+      if(data.saved){
+        if(!catalog.categories.includes('Da casa'))catalog.categories.push('Da casa')
+        draw();status.textContent='Pergunta guardada. Escolhe a categoria Da casa.';return
+      }
+      if(data.history){
+        panel.replaceChildren()
+        add('h2','Galeria da fama')
+        add('p',data.history.length+' partidas · Últimos 100 encontros')
+        data.hall.forEach(p=>add('p',p.year+' · '+p.name+' · '+p.score+' pts · '+p.title+' · '+p.wins+' vitórias'))
+        data.teams.forEach(t=>add('p',t.year+' · Equipa '+t.name+' · '+t.score+' pts'))
+        data.history.slice(0,12).forEach(n=>add('p',new Date(n.stamp*1000).toLocaleDateString('pt-PT')+' · '+catalog.games[n.game]+' · '+n.scores.length+' participantes'))
+        btn('Voltar',draw);return
+      }
+      state=data
+      const id=[state.room,state.step,state.players?.length].join('-')
+      if(previous!==id){previous=id;status.textContent='';draw()}
+    }catch{status.textContent='Sem resposta. Confirma o estado da sala.'}
+    finally{working=false}
+  }
+  host.ontoggle=()=>{if(host.open)command('state')}
+  function refreshHost(){
+    host.hidden=role!=='OWNER'
+    if(host.hidden){host.open=false;state=previous=null;panel.replaceChildren();status.textContent=''}
+    else if(host.open&&!document.hidden)command('state')
+  }
+  refreshHost();setInterval(refreshHost,2200)
+})()

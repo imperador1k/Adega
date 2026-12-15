@@ -13,8 +13,8 @@ android {
         applicationId = "pt.adega.mobile"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0-rc3"
+        versionCode = 6
+        versionName = "1.0-rc4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

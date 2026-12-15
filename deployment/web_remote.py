@@ -57,7 +57,7 @@ def upstream(path, method, data, token):
     except (OSError, ValueError):
         return 503, b'{"error":{"code":"CORE_UNAVAILABLE"}}'
 
-def create_app(name, port=9445, forward=upstream):
+def create_app(name, port=9445, forward=upstream, party=None, address=None):
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = 8192
     authority = f"{name}:{port}"
@@ -81,10 +81,12 @@ def create_app(name, port=9445, forward=upstream):
 
     @app.after_request
     def security(response):
+        # Some WebKit versions need the WSS scheme explicitly in connect-src.
+        socket_origin = f" wss://{authority}" if party is not None and request.path.startswith("/after/") else ""
         response.headers.update({
             "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
             "X-Frame-Options":"DENY", "Referrer-Policy":"no-referrer",
-            "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+            "Content-Security-Policy":f"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'{socket_origin}; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
             "Permissions-Policy":"camera=(), microphone=(), geolocation=()",
         })
         return response
@@ -125,6 +127,9 @@ def create_app(name, port=9445, forward=upstream):
             obj.pop("device_credential",None)
             content = json.dumps(obj).encode()
         return Response(content,status=status,mimetype="application/json")
+    if party is not None:
+        from afterhours.api import mount
+        mount(app,origin,forward,party,address)
     return app
 
 def main():
@@ -144,7 +149,12 @@ def main():
     context.minimum_version=ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(args.cert,args.key)
     print(f"ADEGA Remote Web · https://{args.name}:{args.port}/",flush=True)
-    create_app(args.name,args.port).run(host=str(address),port=args.port,
+    party=None
+    if os.getenv("ADEGA_AFTER_HOURS")=="1":
+        state=Path.home()/".local/state/adega-after-hours"
+        state.mkdir(mode=0o700,parents=True,exist_ok=True)
+        party=state/"party.sqlite3"
+    create_app(args.name,args.port,party=party,address=str(address)).run(host=str(address),port=args.port,
                                        ssl_context=context,debug=False,use_reloader=False,threaded=True)
 if __name__=="__main__":
     main()

@@ -1,0 +1,1993 @@
+{
+  "schema": 1,
+  "cards": [
+    {
+      "id": "quiz-1",
+      "game": "quiz",
+      "prompt": "Qual foi a primeira capital europeia da cultura em Portugal?",
+      "category": "Portugal",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Lisboa",
+        "Porto",
+        "Guimarães",
+        "Coimbra"
+      ],
+      "answer": 0,
+      "note": "Lisboa recebeu o título em 1994. O Porto seguiu-se em 2001.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-2",
+      "game": "quiz",
+      "prompt": "Em que ilha açoriana fica a Montanha do Pico?",
+      "category": "Portugal",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Faial",
+        "São Jorge",
+        "Terceira",
+        "Pico"
+      ],
+      "answer": 3,
+      "note": "Na ilha do Pico fica o ponto mais alto de Portugal.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-3",
+      "game": "quiz",
+      "prompt": "Que rio passa junto à Universidade de Coimbra?",
+      "category": "Portugal",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Douro",
+        "Tejo",
+        "Mondego",
+        "Sado"
+      ],
+      "answer": 2,
+      "note": "O Mondego atravessa Coimbra antes de chegar à Figueira da Foz.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-4",
+      "game": "quiz",
+      "prompt": "Que cidade tem uma universidade fundada em 1559?",
+      "category": "Portugal",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Braga",
+        "Évora",
+        "Aveiro",
+        "Porto"
+      ],
+      "answer": 1,
+      "note": "A Universidade de Évora abriu no século XVI.",
+      "difficulty": "Difícil"
+    },
+    {
+      "id": "quiz-5",
+      "game": "quiz",
+      "prompt": "Onde fica a livraria Lello?",
+      "category": "Portugal",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Porto",
+        "Braga",
+        "Lisboa",
+        "Tomar"
+      ],
+      "answer": 0,
+      "note": "A livraria fica na Rua das Carmelitas, no Porto.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-6",
+      "game": "quiz",
+      "prompt": "Que arquipélago inclui Porto Santo?",
+      "category": "Portugal",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Açores",
+        "Canárias",
+        "Cabo Verde",
+        "Madeira"
+      ],
+      "answer": 3,
+      "note": "Porto Santo fica a nordeste da ilha da Madeira.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-7",
+      "game": "quiz",
+      "prompt": "Quem escreveu Os Maias?",
+      "category": "Portugal",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Almeida Garrett",
+        "José Saramago",
+        "Eça de Queirós",
+        "Camilo Castelo Branco"
+      ],
+      "answer": 2,
+      "note": "O romance de Eça foi publicado em 1888.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-8",
+      "game": "quiz",
+      "prompt": "Que cidade acolheu a Expo 98?",
+      "category": "Portugal",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Porto",
+        "Lisboa",
+        "Faro",
+        "Setúbal"
+      ],
+      "answer": 1,
+      "note": "O Parque das Nações nasceu da transformação da zona oriental de Lisboa.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-9",
+      "game": "quiz",
+      "prompt": "Quem marcou o golo da vitória portuguesa na final do Euro 2016?",
+      "category": "Futebol",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Éder",
+        "Nani",
+        "Quaresma",
+        "Ronaldo"
+      ],
+      "answer": 0,
+      "note": "Éder marcou no prolongamento frente à França.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-10",
+      "game": "quiz",
+      "prompt": "Quantas estrelas de campeão mundial exibia o Brasil em 2006?",
+      "category": "Futebol",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Três",
+        "Quatro",
+        "Seis",
+        "Cinco"
+      ],
+      "answer": 3,
+      "note": "A quinta conquista aconteceu em 2002.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-11",
+      "game": "quiz",
+      "prompt": "Em que país decorreu o primeiro Mundial masculino de futebol?",
+      "category": "Futebol",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Itália",
+        "Brasil",
+        "Uruguai",
+        "Inglaterra"
+      ],
+      "answer": 2,
+      "note": "O Uruguai organizou e venceu a edição de 1930.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-12",
+      "game": "quiz",
+      "prompt": "Qual destes clubes joga em Alvalade?",
+      "category": "Futebol",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Benfica",
+        "Sporting",
+        "Boavista",
+        "Marítimo"
+      ],
+      "answer": 1,
+      "note": "O estádio José Alvalade é a casa do Sporting.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-13",
+      "game": "quiz",
+      "prompt": "Quem realizou a longa-metragem Titanic de 1997?",
+      "category": "Cinema",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "James Cameron",
+        "Steven Spielberg",
+        "George Lucas",
+        "Ridley Scott"
+      ],
+      "answer": 0,
+      "note": "Cameron também realizou Avatar.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-14",
+      "game": "quiz",
+      "prompt": "Em que saga cinematográfica surge o DeLorean como máquina do tempo?",
+      "category": "Cinema",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Matrix",
+        "Alien",
+        "Velocidade Furiosa",
+        "Regresso ao Futuro"
+      ],
+      "answer": 3,
+      "note": "O primeiro filme estreou em 1985.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-15",
+      "game": "quiz",
+      "prompt": "Que filme sul-coreano ganhou o Óscar de melhor filme em 2020?",
+      "category": "Cinema",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Oldboy",
+        "Minari",
+        "Parasitas",
+        "Decisão de Partir"
+      ],
+      "answer": 2,
+      "note": "O filme de Bong Joon-ho foi o primeiro em língua não inglesa a vencer a categoria.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-16",
+      "game": "quiz",
+      "prompt": "Que estação portuguesa iniciou emissões regulares em 1957?",
+      "category": "Televisão",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "SIC",
+        "RTP",
+        "TVI",
+        "Canal 11"
+      ],
+      "answer": 1,
+      "note": "A RTP iniciou as emissões regulares a 7 de março.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-17",
+      "game": "quiz",
+      "prompt": "Quem apresentou a primeira edição portuguesa do Big Brother em 2000?",
+      "category": "Televisão",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Teresa Guilherme",
+        "Júlia Pinheiro",
+        "Catarina Furtado",
+        "Manuel Luís Goucha"
+      ],
+      "answer": 0,
+      "note": "A primeira edição portuguesa passou na TVI.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-18",
+      "game": "quiz",
+      "prompt": "Que símbolo separa o utilizador do domínio num endereço de email?",
+      "category": "Tecnologia",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Cardinal",
+        "Percentagem",
+        "Asterisco",
+        "Arroba"
+      ],
+      "answer": 3,
+      "note": "A arroba separa a parte local do domínio.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-19",
+      "game": "quiz",
+      "prompt": "Qual destes formatos costuma guardar gráficos vetoriais?",
+      "category": "Tecnologia",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "PNG",
+        "JPEG",
+        "SVG",
+        "BMP"
+      ],
+      "answer": 2,
+      "note": "Um SVG descreve formas através de XML.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-20",
+      "game": "quiz",
+      "prompt": "Que linguagem foi criada por Guido van Rossum?",
+      "category": "Tecnologia",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Java",
+        "Python",
+        "Rust",
+        "Ruby"
+      ],
+      "answer": 1,
+      "note": "A primeira versão pública de Python surgiu em 1991.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-21",
+      "game": "quiz",
+      "prompt": "Que fabricante lançou a primeira Game Boy?",
+      "category": "Nostalgia",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Nintendo",
+        "Sega",
+        "Sony",
+        "Atari"
+      ],
+      "answer": 0,
+      "note": "A consola portátil estreou-se no Japão em 1989.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-22",
+      "game": "quiz",
+      "prompt": "Qual destes aparelhos usava cassetes VHS?",
+      "category": "Nostalgia",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Discman",
+        "Minidisc",
+        "Pager",
+        "Videogravador"
+      ],
+      "answer": 3,
+      "note": "O VHS registava imagem e som em fita magnética.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-23",
+      "game": "quiz",
+      "prompt": "Que década viu surgir a primeira PlayStation no Japão?",
+      "category": "Nostalgia",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Anos 80",
+        "Anos 70",
+        "Anos 90",
+        "Anos 2000"
+      ],
+      "answer": 2,
+      "note": "A estreia japonesa foi em dezembro de 1994.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-24",
+      "game": "quiz",
+      "prompt": "Qual é a capital da Austrália?",
+      "category": "Mundo",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Sydney",
+        "Camberra",
+        "Melbourne",
+        "Perth"
+      ],
+      "answer": 1,
+      "note": "Camberra foi escolhida como compromisso entre Sydney e Melbourne.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-25",
+      "game": "quiz",
+      "prompt": "Que país rodeia completamente o Lesoto?",
+      "category": "Mundo",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "África do Sul",
+        "Quénia",
+        "Angola",
+        "Moçambique"
+      ],
+      "answer": 0,
+      "note": "O Lesoto é um enclave dentro da África do Sul.",
+      "difficulty": "Difícil"
+    },
+    {
+      "id": "quiz-26",
+      "game": "quiz",
+      "prompt": "Qual destes mares não tem costa terrestre?",
+      "category": "Mundo",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Mar Negro",
+        "Mar Vermelho",
+        "Mar Báltico",
+        "Mar dos Sargaços"
+      ],
+      "answer": 3,
+      "note": "Os limites do Mar dos Sargaços são correntes oceânicas.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-27",
+      "game": "quiz",
+      "prompt": "Que elemento químico tem o símbolo K?",
+      "category": "Ciência",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Cálcio",
+        "Crípton",
+        "Potássio",
+        "Carbono"
+      ],
+      "answer": 2,
+      "note": "O símbolo vem de kalium.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-28",
+      "game": "quiz",
+      "prompt": "Qual destes planetas tem o dia sideral mais curto?",
+      "category": "Ciência",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Marte",
+        "Júpiter",
+        "Terra",
+        "Vénus"
+      ],
+      "answer": 1,
+      "note": "Júpiter completa uma rotação em menos de dez horas.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-29",
+      "game": "quiz",
+      "prompt": "Que animal tem três corações?",
+      "category": "Ciência",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Polvo",
+        "Tubarão",
+        "Golfinho",
+        "Orca"
+      ],
+      "answer": 0,
+      "note": "Dois bombeiam sangue para as brânquias e o terceiro para o corpo.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "music-1",
+      "game": "music",
+      "prompt": "Quem venceu a Eurovisão por Portugal em 2017?",
+      "category": "Música",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Mariza",
+        "Ana Moura",
+        "Diogo Piçarra",
+        "Salvador Sobral"
+      ],
+      "answer": 3,
+      "note": "A canção foi composta por Luísa Sobral.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "music-2",
+      "game": "music",
+      "prompt": "Que banda portuguesa lançou A Minha Casinha como versão rock em 1988?",
+      "category": "Música",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "GNR",
+        "Delfins",
+        "Xutos & Pontapés",
+        "UHF"
+      ],
+      "answer": 2,
+      "note": "A versão dos Xutos surge em 88.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "music-3",
+      "game": "music",
+      "prompt": "Em que década saiu o álbum Thriller de Michael Jackson?",
+      "category": "Música",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Anos 70",
+        "Anos 80",
+        "Anos 90",
+        "Anos 2000"
+      ],
+      "answer": 1,
+      "note": "O disco chegou em 1982.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "music-4",
+      "game": "music",
+      "prompt": "Qual destes géneros nasceu na Jamaica no final dos anos 60?",
+      "category": "Música",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Reggae",
+        "Fado",
+        "Flamenco",
+        "Tango"
+      ],
+      "answer": 0,
+      "note": "O reggae desenvolveu-se após o ska e o rocksteady.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "music-5",
+      "game": "music",
+      "prompt": "Que banda gravou o álbum Abbey Road?",
+      "category": "Música",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Queen",
+        "Pink Floyd",
+        "The Doors",
+        "The Beatles"
+      ],
+      "answer": 3,
+      "note": "O disco saiu em 1969.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "music-6",
+      "game": "music",
+      "prompt": "Como se chama a canção dos Queen que dá nome ao filme de 2018 sobre a banda?",
+      "category": "Música",
+      "level": 0,
+      "kind": "choice",
+      "choices": [
+        "Radio Ga Ga",
+        "Somebody to Love",
+        "Bohemian Rhapsody",
+        "We Will Rock You"
+      ],
+      "answer": 2,
+      "note": "A gravação original é de 1975.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-30",
+      "game": "quiz",
+      "prompt": "O Sol é uma estrela.",
+      "category": "Geral",
+      "level": 0,
+      "kind": "boolean",
+      "choices": [
+        "Verdadeiro",
+        "Falso"
+      ],
+      "answer": 0,
+      "note": "É a estrela do nosso sistema planetário.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-31",
+      "game": "quiz",
+      "prompt": "O Algarve faz fronteira com França.",
+      "category": "Geral",
+      "level": 0,
+      "kind": "boolean",
+      "choices": [
+        "Verdadeiro",
+        "Falso"
+      ],
+      "answer": 1,
+      "note": "O Algarve faz fronteira com Espanha.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-32",
+      "game": "quiz",
+      "prompt": "Um byte convencional tem dez bits.",
+      "category": "Geral",
+      "level": 0,
+      "kind": "boolean",
+      "choices": [
+        "Verdadeiro",
+        "Falso"
+      ],
+      "answer": 1,
+      "note": "Um byte convencional tem oito bits.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-33",
+      "game": "quiz",
+      "prompt": "O Porto venceu a Liga dos Campeões em 2004.",
+      "category": "Geral",
+      "level": 0,
+      "kind": "boolean",
+      "choices": [
+        "Verdadeiro",
+        "Falso"
+      ],
+      "answer": 0,
+      "note": "Na final venceu o Mónaco por 3 a 0.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-34",
+      "game": "quiz",
+      "prompt": "A lua emite luz solar própria.",
+      "category": "Geral",
+      "level": 0,
+      "kind": "boolean",
+      "choices": [
+        "Verdadeiro",
+        "Falso"
+      ],
+      "answer": 1,
+      "note": "Vemos a luz do Sol refletida na Lua.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "quiz-35",
+      "game": "quiz",
+      "prompt": "Quantas teclas tem um piano moderno padrão?",
+      "category": "Geral",
+      "level": 0,
+      "kind": "estimate",
+      "choices": [],
+      "answer": 88,
+      "note": "São 52 teclas brancas e 36 pretas.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-36",
+      "game": "quiz",
+      "prompt": "Em que ano caiu o Muro de Berlim?",
+      "category": "Geral",
+      "level": 0,
+      "kind": "estimate",
+      "choices": [],
+      "answer": 1989,
+      "note": "As passagens abriram a 9 de novembro.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-37",
+      "game": "quiz",
+      "prompt": "Quantos ossos tem o esqueleto adulto típico?",
+      "category": "Geral",
+      "level": 0,
+      "kind": "estimate",
+      "choices": [],
+      "answer": 206,
+      "note": "O total pode variar entre pessoas.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-38",
+      "game": "quiz",
+      "prompt": "Quantos metros tem uma maratona oficial?",
+      "category": "Geral",
+      "level": 0,
+      "kind": "estimate",
+      "choices": [],
+      "answer": 42195,
+      "note": "A distância é de 42 km e 195 metros.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-39",
+      "game": "quiz",
+      "prompt": "Em que ano Portugal entrou na CEE?",
+      "category": "Geral",
+      "level": 0,
+      "kind": "estimate",
+      "choices": [],
+      "answer": 1986,
+      "note": "Espanha entrou no mesmo dia, 1 de janeiro.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-40",
+      "game": "quiz",
+      "prompt": "Ordena do planeta mais próximo do Sol ao mais distante.",
+      "category": "Geral",
+      "level": 0,
+      "kind": "order",
+      "choices": [
+        "Marte",
+        "Mercúrio",
+        "Terra",
+        "Vénus"
+      ],
+      "answer": [
+        1,
+        3,
+        2,
+        0
+      ],
+      "note": "São os quatro planetas interiores.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-41",
+      "game": "quiz",
+      "prompt": "Ordena os acontecimentos do mais antigo ao mais recente.",
+      "category": "Geral",
+      "level": 0,
+      "kind": "order",
+      "choices": [
+        "Eurovisão em Lisboa",
+        "25 de Abril",
+        "Euro 2004",
+        "Expo 98"
+      ],
+      "answer": [
+        1,
+        3,
+        2,
+        0
+      ],
+      "note": "1974, 1998, 2004 e 2018.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "quiz-42",
+      "game": "quiz",
+      "prompt": "Ordena os períodos do mais curto ao mais longo.",
+      "category": "Geral",
+      "level": 0,
+      "kind": "order",
+      "choices": [
+        "Década",
+        "Quinzena",
+        "Semestre",
+        "Trimestre"
+      ],
+      "answer": [
+        1,
+        3,
+        2,
+        0
+      ],
+      "note": "Quinze dias, três meses, seis meses e dez anos.",
+      "difficulty": "Médio"
+    },
+    {
+      "id": "music-7",
+      "game": "music",
+      "prompt": "Primeiro sinal · Qual é o desenho da melodia?",
+      "category": "Ouvido",
+      "level": 0,
+      "kind": "tone",
+      "choices": [
+        "Ascendente",
+        "Descendente",
+        "Em arco"
+      ],
+      "answer": 2,
+      "note": "Sobe e volta ao ponto de partida.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "music-8",
+      "game": "music",
+      "prompt": "Segundo sinal · Qual é o desenho da melodia?",
+      "category": "Ouvido",
+      "level": 0,
+      "kind": "tone",
+      "choices": [
+        "Ascendente",
+        "Descendente",
+        "Em arco"
+      ],
+      "answer": 0,
+      "note": "Cada nota é mais aguda.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "music-9",
+      "game": "music",
+      "prompt": "Terceiro sinal · Qual é o desenho da melodia?",
+      "category": "Ouvido",
+      "level": 0,
+      "kind": "tone",
+      "choices": [
+        "Ascendente",
+        "Descendente",
+        "Em arco"
+      ],
+      "answer": 1,
+      "note": "Cada nota é mais grave.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "never-1",
+      "game": "never",
+      "prompt": "Eu nunca disse «estou a chegar» ainda de pijama.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "never-2",
+      "game": "never",
+      "prompt": "Eu nunca respondi «igualmente» a quem me desejou boa viagem no aeroporto.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "never-3",
+      "game": "never",
+      "prompt": "Eu nunca guardei uma caixa vazia por ser uma boa caixa.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "never-4",
+      "game": "never",
+      "prompt": "Eu nunca entrei numa divisão e me esqueci do motivo.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "never-5",
+      "game": "never",
+      "prompt": "Eu nunca dei um nome a um eletrodoméstico.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "never-6",
+      "game": "never",
+      "prompt": "Eu nunca segui a pessoa errada num supermercado.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "never-7",
+      "game": "never",
+      "prompt": "Eu nunca fingi saber a letra no refrão.",
+      "category": "Festas",
+      "level": 1
+    },
+    {
+      "id": "never-8",
+      "game": "never",
+      "prompt": "Eu nunca ajudei a arrumar só para levar uma fatia de bolo.",
+      "category": "Festas",
+      "level": 1
+    },
+    {
+      "id": "never-9",
+      "game": "never",
+      "prompt": "Eu nunca inventei uma tradição de aniversário no próprio dia.",
+      "category": "Festas",
+      "level": 1
+    },
+    {
+      "id": "never-10",
+      "game": "never",
+      "prompt": "Eu nunca mandei uma mensagem para o grupo a dizer mal do próprio grupo.",
+      "category": "Festas",
+      "level": 1
+    },
+    {
+      "id": "never-11",
+      "game": "never",
+      "prompt": "Eu nunca fui a uma festa com o tema errado.",
+      "category": "Festas",
+      "level": 1
+    },
+    {
+      "id": "never-12",
+      "game": "never",
+      "prompt": "Eu nunca treinei uma mensagem de flirt com um amigo.",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "never-13",
+      "game": "never",
+      "prompt": "Eu nunca marquei dois encontros para o mesmo café no mesmo dia.",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "never-14",
+      "game": "never",
+      "prompt": "Eu nunca apaguei uma fotografia por causa de uma paixão antiga.",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "likely-1",
+      "game": "likely",
+      "prompt": "Quem levaria uma extensão elétrica para um piquenique?",
+      "category": "Amigos",
+      "level": 0
+    },
+    {
+      "id": "likely-2",
+      "game": "likely",
+      "prompt": "Quem seria capaz de organizar férias através de uma folha de cálculo?",
+      "category": "Amigos",
+      "level": 0
+    },
+    {
+      "id": "likely-3",
+      "game": "likely",
+      "prompt": "Quem faria amizade com o condutor do autocarro numa paragem?",
+      "category": "Amigos",
+      "level": 0
+    },
+    {
+      "id": "likely-4",
+      "game": "likely",
+      "prompt": "Quem chegaria a um casamento com um kit de costura?",
+      "category": "Amigos",
+      "level": 0
+    },
+    {
+      "id": "likely-5",
+      "game": "likely",
+      "prompt": "Quem compraria um bilhete de comboio só pela vista?",
+      "category": "Amigos",
+      "level": 0
+    },
+    {
+      "id": "likely-6",
+      "game": "likely",
+      "prompt": "Quem adotaria o gato que veio espreitar a festa?",
+      "category": "Amigos",
+      "level": 0
+    },
+    {
+      "id": "likely-7",
+      "game": "likely",
+      "prompt": "Quem sobreviveria uma semana a falar apenas em provérbios?",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "likely-8",
+      "game": "likely",
+      "prompt": "Quem tentaria negociar uma multa com um pastel de nata?",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "likely-9",
+      "game": "likely",
+      "prompt": "Quem faria uma conferência de imprensa após perder ao Uno?",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "likely-10",
+      "game": "likely",
+      "prompt": "Quem começaria uma onda mexicana numa sala de espera?",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "likely-11",
+      "game": "likely",
+      "prompt": "Quem contrataria um fotógrafo para o aniversário do cão?",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "likely-12",
+      "game": "likely",
+      "prompt": "Quem pediria o número a alguém com uma adivinha?",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "likely-13",
+      "game": "likely",
+      "prompt": "Quem escreveria uma declaração de amor com notas de rodapé?",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "likely-14",
+      "game": "likely",
+      "prompt": "Quem combinaria um encontro à meia-noite numa lavandaria?",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "wheel-1",
+      "game": "wheel",
+      "prompt": "Escolhe a próxima música com alguém à tua esquerda.",
+      "category": "Jogadores",
+      "level": 0
+    },
+    {
+      "id": "wheel-2",
+      "game": "wheel",
+      "prompt": "Dá um título de filme a esta noite.",
+      "category": "Jogadores",
+      "level": 0
+    },
+    {
+      "id": "wheel-3",
+      "game": "wheel",
+      "prompt": "Descreve a tua semana com três sons.",
+      "category": "Jogadores",
+      "level": 0
+    },
+    {
+      "id": "wheel-4",
+      "game": "wheel",
+      "prompt": "Inventa um cumprimento para o grupo.",
+      "category": "Jogadores",
+      "level": 0
+    },
+    {
+      "id": "wheel-5",
+      "game": "wheel",
+      "prompt": "Faz um brinde opcional à coisa mais pequena que te alegrou hoje.",
+      "category": "Jogadores",
+      "level": 0
+    },
+    {
+      "id": "wheel-6",
+      "game": "wheel",
+      "prompt": "Criem um lema que rime com adega.",
+      "category": "Equipas",
+      "level": 0
+    },
+    {
+      "id": "wheel-7",
+      "game": "wheel",
+      "prompt": "Formem uma estátua de grupo sem falar.",
+      "category": "Equipas",
+      "level": 0
+    },
+    {
+      "id": "wheel-8",
+      "game": "wheel",
+      "prompt": "Contem uma história à vez, uma palavra de cada vez.",
+      "category": "Equipas",
+      "level": 0
+    },
+    {
+      "id": "wheel-9",
+      "game": "wheel",
+      "prompt": "Inventem uma mascote e apresentem o seu grito de guerra.",
+      "category": "Equipas",
+      "level": 0
+    },
+    {
+      "id": "wheel-10",
+      "game": "wheel",
+      "prompt": "Vende um guarda-chuva furado a um peixe.",
+      "category": "Teatro",
+      "level": 1
+    },
+    {
+      "id": "wheel-11",
+      "game": "wheel",
+      "prompt": "Imita um GPS com medo de rotundas.",
+      "category": "Teatro",
+      "level": 1
+    },
+    {
+      "id": "wheel-12",
+      "game": "wheel",
+      "prompt": "Explica a Internet a um cavaleiro medieval.",
+      "category": "Teatro",
+      "level": 1
+    },
+    {
+      "id": "wheel-13",
+      "game": "wheel",
+      "prompt": "Apresenta a previsão do tempo para dentro do frigorífico.",
+      "category": "Teatro",
+      "level": 1
+    },
+    {
+      "id": "wheel-14",
+      "game": "wheel",
+      "prompt": "Narra um duelo de polegares como uma final europeia.",
+      "category": "Teatro",
+      "level": 1
+    },
+    {
+      "id": "wheel-15",
+      "game": "wheel",
+      "prompt": "Faz uma crítica gastronómica à água da torneira.",
+      "category": "Teatro",
+      "level": 1
+    },
+    {
+      "id": "wheel-16",
+      "game": "wheel",
+      "prompt": "Improvisa uma cantada dirigida a uma torradeira.",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "wheel-17",
+      "game": "wheel",
+      "prompt": "Termina um namoro fictício com o despertador.",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "five-1",
+      "game": "five",
+      "prompt": "Diz três coisas que desaparecem nos bolsos.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "five-2",
+      "game": "five",
+      "prompt": "Nomeia três objetos que cabem numa caneca.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "five-3",
+      "game": "five",
+      "prompt": "Diz três palavras que rimam com chão.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "five-4",
+      "game": "five",
+      "prompt": "Indica três desculpas para um atraso.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "five-5",
+      "game": "five",
+      "prompt": "Diz três coisas que fazem barulho de madrugada.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "five-6",
+      "game": "five",
+      "prompt": "Nomeia três sobremesas de colher.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "five-7",
+      "game": "five",
+      "prompt": "Diz três palavras sem a letra A.",
+      "category": "Quotidiano",
+      "level": 0
+    },
+    {
+      "id": "five-8",
+      "game": "five",
+      "prompt": "Nomeia três rios de Portugal.",
+      "category": "Cultura",
+      "level": 0
+    },
+    {
+      "id": "five-9",
+      "game": "five",
+      "prompt": "Diz três títulos de filmes com números.",
+      "category": "Cultura",
+      "level": 0
+    },
+    {
+      "id": "five-10",
+      "game": "five",
+      "prompt": "Nomeia três instrumentos de sopro.",
+      "category": "Cultura",
+      "level": 0
+    },
+    {
+      "id": "five-11",
+      "game": "five",
+      "prompt": "Diz três capitais europeias.",
+      "category": "Cultura",
+      "level": 0
+    },
+    {
+      "id": "five-12",
+      "game": "five",
+      "prompt": "Nomeia três clubes portugueses fora de Lisboa e do Porto.",
+      "category": "Cultura",
+      "level": 0
+    },
+    {
+      "id": "five-13",
+      "game": "five",
+      "prompt": "Inventa três nomes de bandas de gatos.",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "five-14",
+      "game": "five",
+      "prompt": "Diz três coisas que não queres ouvir num elevador.",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "five-15",
+      "game": "five",
+      "prompt": "Inventa três profissões para um boneco de neve.",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "anonymous-1",
+      "game": "anonymous",
+      "prompt": "Que aviso devia vir impresso na porta desta sala?",
+      "category": "Absurdo",
+      "level": 0
+    },
+    {
+      "id": "anonymous-2",
+      "game": "anonymous",
+      "prompt": "Se o sofá escrevesse memórias, como se chamava o livro?",
+      "category": "Absurdo",
+      "level": 0
+    },
+    {
+      "id": "anonymous-3",
+      "game": "anonymous",
+      "prompt": "Qual é a pior frase para abrir uma visita guiada à Lua?",
+      "category": "Absurdo",
+      "level": 0
+    },
+    {
+      "id": "anonymous-4",
+      "game": "anonymous",
+      "prompt": "Que lei entraria em vigor se os cães governassem?",
+      "category": "Absurdo",
+      "level": 0
+    },
+    {
+      "id": "anonymous-5",
+      "game": "anonymous",
+      "prompt": "Que desculpa daria o último autocarro por chegar cedo?",
+      "category": "Absurdo",
+      "level": 0
+    },
+    {
+      "id": "anonymous-6",
+      "game": "anonymous",
+      "prompt": "O que diz a mensagem de ausência do Pai Natal em agosto?",
+      "category": "Absurdo",
+      "level": 0
+    },
+    {
+      "id": "anonymous-7",
+      "game": "anonymous",
+      "prompt": "Qual é a palavra-passe do Wi-Fi num castelo assombrado?",
+      "category": "Absurdo",
+      "level": 0
+    },
+    {
+      "id": "anonymous-8",
+      "game": "anonymous",
+      "prompt": "Que prémio falta entregar no final desta noite?",
+      "category": "Festas",
+      "level": 1
+    },
+    {
+      "id": "anonymous-9",
+      "game": "anonymous",
+      "prompt": "Como seria o anúncio de emprego para DJ de um funeral de plantas?",
+      "category": "Festas",
+      "level": 1
+    },
+    {
+      "id": "anonymous-10",
+      "game": "anonymous",
+      "prompt": "Que objeto devia ser obrigatório numa festa de gala?",
+      "category": "Festas",
+      "level": 1
+    },
+    {
+      "id": "anonymous-11",
+      "game": "anonymous",
+      "prompt": "Qual seria o pior nome para uma aplicação de encontros?",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "anonymous-12",
+      "game": "anonymous",
+      "prompt": "O que nunca se deve dizer no fim de um jantar romântico fictício?",
+      "category": "Encontros",
+      "level": 2
+    },
+    {
+      "id": "laugh-1",
+      "game": "laugh",
+      "prompt": "Dá uma aula de ioga a uma cadeira impaciente.",
+      "category": "Palco",
+      "level": 0
+    },
+    {
+      "id": "laugh-2",
+      "game": "laugh",
+      "prompt": "Faz a dobragem de uma mosca presa entre dois vidros.",
+      "category": "Palco",
+      "level": 0
+    },
+    {
+      "id": "laugh-3",
+      "game": "laugh",
+      "prompt": "Interpreta um robô que aprendeu a espirrar.",
+      "category": "Palco",
+      "level": 0
+    },
+    {
+      "id": "laugh-4",
+      "game": "laugh",
+      "prompt": "Anuncia as horas como se fossem um segredo internacional.",
+      "category": "Palco",
+      "level": 0
+    },
+    {
+      "id": "laugh-5",
+      "game": "laugh",
+      "prompt": "Faz de comentador numa corrida de caracóis em câmara lenta.",
+      "category": "Palco",
+      "level": 0
+    },
+    {
+      "id": "laugh-6",
+      "game": "laugh",
+      "prompt": "Convence o júri de que és uma batata com talento musical.",
+      "category": "Palco",
+      "level": 1
+    },
+    {
+      "id": "laugh-7",
+      "game": "laugh",
+      "prompt": "Interpreta uma campainha com crise de identidade.",
+      "category": "Palco",
+      "level": 1
+    },
+    {
+      "id": "laugh-8",
+      "game": "laugh",
+      "prompt": "Improvisa uma ópera sobre perder uma meia.",
+      "category": "Palco",
+      "level": 1
+    },
+    {
+      "id": "laugh-9",
+      "game": "laugh",
+      "prompt": "Discute com o eco e perde a discussão.",
+      "category": "Palco",
+      "level": 1
+    },
+    {
+      "id": "laugh-10",
+      "game": "laugh",
+      "prompt": "Faz uma demonstração de champô para fantasmas.",
+      "category": "Palco",
+      "level": 1
+    },
+    {
+      "id": "court-1",
+      "game": "court",
+      "prompt": "O reino acusa o dragão de assar todos os bolos antes do concurso.",
+      "category": "Fantasia",
+      "level": 0
+    },
+    {
+      "id": "court-2",
+      "game": "court",
+      "prompt": "O duende é acusado de trocar o norte e o sul nas bússolas.",
+      "category": "Fantasia",
+      "level": 0
+    },
+    {
+      "id": "court-3",
+      "game": "court",
+      "prompt": "A sereia terá alugado o farol como candeeiro de mesa.",
+      "category": "Fantasia",
+      "level": 0
+    },
+    {
+      "id": "court-4",
+      "game": "court",
+      "prompt": "O mago é acusado de transformar segundas-feiras em quartas sem licença.",
+      "category": "Fantasia",
+      "level": 0
+    },
+    {
+      "id": "court-5",
+      "game": "court",
+      "prompt": "O fantasma terá vendido bilhetes para visitar a sua própria ausência.",
+      "category": "Fantasia",
+      "level": 0
+    },
+    {
+      "id": "court-6",
+      "game": "court",
+      "prompt": "O ministro dos talheres terá proibido as colheres de entrar na sopa.",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "court-7",
+      "game": "court",
+      "prompt": "A guardiã do tempo é acusada de esconder o minuto anterior ao despertador.",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "court-8",
+      "game": "court",
+      "prompt": "O inventor terá patenteado o silêncio e enviado a conta à biblioteca.",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "court-9",
+      "game": "court",
+      "prompt": "O padeiro lunar é acusado de vender crateras como donuts.",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "court-10",
+      "game": "court",
+      "prompt": "O carteiro submarino terá enviado uma baleia por correio azul.",
+      "category": "Absurdo",
+      "level": 1
+    },
+    {
+      "id": "spy-1",
+      "game": "spy",
+      "prompt": "Mistério 1",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Farol"
+    },
+    {
+      "id": "spy-2",
+      "game": "spy",
+      "prompt": "Mistério 2",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Cacilheiro"
+    },
+    {
+      "id": "spy-3",
+      "game": "spy",
+      "prompt": "Mistério 3",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Estádio"
+    },
+    {
+      "id": "spy-4",
+      "game": "spy",
+      "prompt": "Mistério 4",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Carrossel"
+    },
+    {
+      "id": "spy-5",
+      "game": "spy",
+      "prompt": "Mistério 5",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Biblioteca"
+    },
+    {
+      "id": "spy-6",
+      "game": "spy",
+      "prompt": "Mistério 6",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Mercado"
+    },
+    {
+      "id": "spy-7",
+      "game": "spy",
+      "prompt": "Mistério 7",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Aeroporto"
+    },
+    {
+      "id": "spy-8",
+      "game": "spy",
+      "prompt": "Mistério 8",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Planetário"
+    },
+    {
+      "id": "spy-9",
+      "game": "spy",
+      "prompt": "Mistério 9",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Lavandaria"
+    },
+    {
+      "id": "spy-10",
+      "game": "spy",
+      "prompt": "Mistério 10",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Cinema"
+    },
+    {
+      "id": "spy-11",
+      "game": "spy",
+      "prompt": "Mistério 11",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Aquário"
+    },
+    {
+      "id": "spy-12",
+      "game": "spy",
+      "prompt": "Mistério 12",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Padaria"
+    },
+    {
+      "id": "spy-13",
+      "game": "spy",
+      "prompt": "Mistério 13",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Campismo"
+    },
+    {
+      "id": "spy-14",
+      "game": "spy",
+      "prompt": "Mistério 14",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Teleférico"
+    },
+    {
+      "id": "spy-15",
+      "game": "spy",
+      "prompt": "Mistério 15",
+      "category": "Lugares",
+      "level": 0,
+      "word": "Estação de serviço"
+    },
+    {
+      "id": "spy-16",
+      "game": "spy",
+      "prompt": "Mistério 16",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Torradeira"
+    },
+    {
+      "id": "spy-17",
+      "game": "spy",
+      "prompt": "Mistério 17",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Guarda-chuva"
+    },
+    {
+      "id": "spy-18",
+      "game": "spy",
+      "prompt": "Mistério 18",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Cavaquinho"
+    },
+    {
+      "id": "spy-19",
+      "game": "spy",
+      "prompt": "Mistério 19",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Despertador"
+    },
+    {
+      "id": "spy-20",
+      "game": "spy",
+      "prompt": "Mistério 20",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Bússola"
+    },
+    {
+      "id": "spy-21",
+      "game": "spy",
+      "prompt": "Mistério 21",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Projetor"
+    },
+    {
+      "id": "spy-22",
+      "game": "spy",
+      "prompt": "Mistério 22",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Fogão"
+    },
+    {
+      "id": "spy-23",
+      "game": "spy",
+      "prompt": "Mistério 23",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Íman"
+    },
+    {
+      "id": "spy-24",
+      "game": "spy",
+      "prompt": "Mistério 24",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Cachecol"
+    },
+    {
+      "id": "spy-25",
+      "game": "spy",
+      "prompt": "Mistério 25",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Chave de fendas"
+    },
+    {
+      "id": "spy-26",
+      "game": "spy",
+      "prompt": "Mistério 26",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Leque"
+    },
+    {
+      "id": "spy-27",
+      "game": "spy",
+      "prompt": "Mistério 27",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Passaporte"
+    },
+    {
+      "id": "spy-28",
+      "game": "spy",
+      "prompt": "Mistério 28",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Binóculos"
+    },
+    {
+      "id": "spy-29",
+      "game": "spy",
+      "prompt": "Mistério 29",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Flauta"
+    },
+    {
+      "id": "spy-30",
+      "game": "spy",
+      "prompt": "Mistério 30",
+      "category": "Objetos",
+      "level": 0,
+      "word": "Raquete"
+    },
+    {
+      "id": "forbidden-1",
+      "game": "forbidden",
+      "prompt": "Enigma Bacalhau",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Bacalhau",
+      "banned": [
+        "peixe",
+        "Natal",
+        "salgado"
+      ]
+    },
+    {
+      "id": "forbidden-2",
+      "game": "forbidden",
+      "prompt": "Enigma Elétrico",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Elétrico",
+      "banned": [
+        "Lisboa",
+        "carris",
+        "amarelo"
+      ]
+    },
+    {
+      "id": "forbidden-3",
+      "game": "forbidden",
+      "prompt": "Enigma Fado",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Fado",
+      "banned": [
+        "música",
+        "guitarra",
+        "saudade"
+      ]
+    },
+    {
+      "id": "forbidden-4",
+      "game": "forbidden",
+      "prompt": "Enigma Pastel de nata",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Pastel de nata",
+      "banned": [
+        "Belém",
+        "canela",
+        "creme"
+      ]
+    },
+    {
+      "id": "forbidden-5",
+      "game": "forbidden",
+      "prompt": "Enigma Ronaldo",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Ronaldo",
+      "banned": [
+        "futebol",
+        "Madeira",
+        "sete"
+      ]
+    },
+    {
+      "id": "forbidden-6",
+      "game": "forbidden",
+      "prompt": "Enigma Pipocas",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Pipocas",
+      "banned": [
+        "milho",
+        "cinema",
+        "balde"
+      ]
+    },
+    {
+      "id": "forbidden-7",
+      "game": "forbidden",
+      "prompt": "Enigma Karaoke",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Karaoke",
+      "banned": [
+        "cantar",
+        "microfone",
+        "letra"
+      ]
+    },
+    {
+      "id": "forbidden-8",
+      "game": "forbidden",
+      "prompt": "Enigma Telemóvel",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Telemóvel",
+      "banned": [
+        "chamada",
+        "ecrã",
+        "mensagem"
+      ]
+    },
+    {
+      "id": "forbidden-9",
+      "game": "forbidden",
+      "prompt": "Enigma Churrasco",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Churrasco",
+      "banned": [
+        "carvão",
+        "carne",
+        "grelha"
+      ]
+    },
+    {
+      "id": "forbidden-10",
+      "game": "forbidden",
+      "prompt": "Enigma Fotografia",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Fotografia",
+      "banned": [
+        "câmara",
+        "imagem",
+        "sorriso"
+      ]
+    },
+    {
+      "id": "forbidden-11",
+      "game": "forbidden",
+      "prompt": "Enigma Xadrez",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Xadrez",
+      "banned": [
+        "rei",
+        "tabuleiro",
+        "peão"
+      ]
+    },
+    {
+      "id": "forbidden-12",
+      "game": "forbidden",
+      "prompt": "Enigma Neve",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Neve",
+      "banned": [
+        "branco",
+        "frio",
+        "inverno"
+      ]
+    },
+    {
+      "id": "forbidden-13",
+      "game": "forbidden",
+      "prompt": "Enigma Café",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Café",
+      "banned": [
+        "chávena",
+        "expresso",
+        "cafeína"
+      ]
+    },
+    {
+      "id": "forbidden-14",
+      "game": "forbidden",
+      "prompt": "Enigma Bicicleta",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Bicicleta",
+      "banned": [
+        "roda",
+        "pedal",
+        "guiador"
+      ]
+    },
+    {
+      "id": "forbidden-15",
+      "game": "forbidden",
+      "prompt": "Enigma Relógio",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Relógio",
+      "banned": [
+        "tempo",
+        "horas",
+        "pulso"
+      ]
+    },
+    {
+      "id": "forbidden-16",
+      "game": "forbidden",
+      "prompt": "Enigma Podcast",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Podcast",
+      "banned": [
+        "áudio",
+        "episódio",
+        "ouvir"
+      ]
+    },
+    {
+      "id": "forbidden-17",
+      "game": "forbidden",
+      "prompt": "Enigma Foguetão",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Foguetão",
+      "banned": [
+        "espaço",
+        "Lua",
+        "viagem"
+      ]
+    },
+    {
+      "id": "forbidden-18",
+      "game": "forbidden",
+      "prompt": "Enigma Sardinha",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Sardinha",
+      "banned": [
+        "assada",
+        "Santos",
+        "mar"
+      ]
+    },
+    {
+      "id": "forbidden-19",
+      "game": "forbidden",
+      "prompt": "Enigma Pinguim",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Pinguim",
+      "banned": [
+        "ave",
+        "gelo",
+        "preto"
+      ]
+    },
+    {
+      "id": "forbidden-20",
+      "game": "forbidden",
+      "prompt": "Enigma Golo",
+      "category": "Palavras",
+      "level": 0,
+      "word": "Golo",
+      "banned": [
+        "baliza",
+        "bola",
+        "marca"
+      ]
+    }
+  ]
+}

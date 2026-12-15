@@ -55,7 +55,7 @@ internal fun NetworkPermission(allow: () -> Unit) {
 }
 
 @Composable
-internal fun Welcome(model: AdegaViewModel) {
+internal fun Welcome(model: AdegaViewModel, games: (() -> Unit)? = null) {
     val state = model.state
     val pending = state.pendingSwitch
     val secure = model.connection.secure
@@ -93,6 +93,7 @@ internal fun Welcome(model: AdegaViewModel) {
                 true,
             )
         if (pending == null) Message(state)
+        if (games != null && pending == null && !host) OutlinedButton(games, Modifier.fillMaxWidth()) { Text("After Hours · Jogos") }
         if (!idle) LinearProgressIndicator(Modifier.fillMaxWidth())
         when {
             model.hasSavedSession -> {
