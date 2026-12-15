@@ -15,10 +15,10 @@ class WebRemote(unittest.TestCase):
         return self.client.open(path,base_url=self.base,**kwargs)
     def test_assets_and_csp(self):
         for path in ("/","/app.js","/style.css","/manifest.webmanifest","/arch.svg"):
-            r=self.request(path)
-            self.assertEqual(r.status_code,200)
-            self.assertIn("frame-ancestors 'none'",r.headers["Content-Security-Policy"])
-            self.assertEqual(r.headers["Cache-Control"],"no-store")
+            with self.request(path) as r:
+                self.assertEqual(r.status_code,200)
+                self.assertIn("frame-ancestors 'none'",r.headers["Content-Security-Policy"])
+                self.assertEqual(r.headers["Cache-Control"],"no-store")
         self.assertEqual(self.request("/../../server.key").status_code,404)
     def test_origin(self):
         self.assertEqual(self.client.get("/",base_url="https://evil.example:9445").status_code,403)

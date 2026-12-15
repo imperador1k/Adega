@@ -1,0 +1,18 @@
+[Unit]
+Description=ADEGA Remote Web HTTPS pilot
+After=adega-kiosk-core.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+WorkingDirectory=%h/adega-web-remote
+ExecStart=%h/adega-pilot-v06/.venv/bin/python -B -m deployment.web_autonomous
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=yes
+UnsetEnvironment=DISPLAY XAUTHORITY WAYLAND_DISPLAY
+
+[Install]
+WantedBy=default.target
