@@ -1,0 +1,16 @@
+{
+  "name": "ADEGA Remote",
+  "short_name": "ADEGA",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#140e0b",
+  "theme_color": "#140e0b",
+  "icons": [
+    {
+      "src": "/arch.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
