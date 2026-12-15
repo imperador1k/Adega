@@ -206,3 +206,41 @@ class Modes(unittest.TestCase):
         e.create('o',{})
         with self.assertRaises(PermissionError):
             e.player(key)
+
+
+class PartyWithCore(unittest.TestCase):
+    def test_owner_revocation_and_player_isolation(self):
+        import secrets
+        from backend.core_v2.identity import IdentityService
+        from backend.core_v2.server import create_app as create_core
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        identity = IdentityService(Path(tmp.name) / 'identity.sqlite')
+        password = secrets.token_urlsafe(24)
+        identity.bootstrap(password, secrets.token_urlsafe(24))
+        core = create_core(identity).test_client()
+
+        def forward(path, method, body, token):
+            reply = core.open('/api/v2/'+path, method=method, data=body,
+                              content_type='application/json', headers={'Authorization': token})
+            return reply.status_code, reply.data
+
+        web = create_app('adega.home.arpa', forward=forward, party=':memory:').test_client()
+        origin = 'https://adega.home.arpa:9445'
+
+        def post(path, token='', **body):
+            return web.post('/api/'+path, base_url=origin, json=body,
+                            headers={'Origin': origin, 'Authorization': token})
+
+        login = post('v2/auth/login', account='owner', password=password, device_label='Party test')
+        self.assertEqual(login.status_code, 200)
+        self.assertNotIn('device_credential', login.json)
+        owner = 'Bearer '+login.json['access_token']
+        room = post('party/host', owner, command='create').json
+        player = 'Party '+post('party/join', name='Ana', pin=room['pin']).json['token']
+        self.assertEqual(post('v2/control/acquire', player).status_code, 400)
+        self.assertEqual(post('party/host', player, command='state').status_code, 403)
+        self.assertIn(post('v2/auth/logout', owner).status_code, (200, 204))
+        self.assertEqual(post('party/host', owner, command='next', room=room['room'], step=room['step']).status_code, 403)
+        self.assertEqual(post('party/state', player).json['phase'], 'lobby')
