@@ -1,0 +1,1145 @@
+{
+  "schema": 1,
+  "cards": [
+    {
+      "id": "estreia-quiz-001",
+      "game": "quiz",
+      "category": "Portugal",
+      "level": 0,
+      "prompt": "Que cidade é conhecida pela Festa dos Tabuleiros?",
+      "kind": "choice",
+      "choices": [
+        "Tomar",
+        "Viseu",
+        "Lagos",
+        "Peniche"
+      ],
+      "answer": 0,
+      "note": "A festa inclui o tradicional cortejo de tabuleiros.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-002",
+      "game": "quiz",
+      "category": "Portugal",
+      "level": 0,
+      "prompt": "Em que cidade se encontra a Torre dos Clérigos?",
+      "kind": "choice",
+      "choices": [
+        "Porto",
+        "Braga",
+        "Aveiro",
+        "Guarda"
+      ],
+      "answer": 0,
+      "note": "A torre integra o conjunto dos Clérigos, no Porto.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-003",
+      "game": "quiz",
+      "category": "Portugal",
+      "level": 0,
+      "prompt": "Que rio desagua no Atlântico junto a Vila Real de Santo António?",
+      "kind": "choice",
+      "choices": [
+        "Guadiana",
+        "Douro",
+        "Mondego",
+        "Sado"
+      ],
+      "answer": 0,
+      "note": "O Guadiana separa Portugal e Espanha nessa zona.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-004",
+      "game": "quiz",
+      "category": "Portugal",
+      "level": 0,
+      "prompt": "Qual é o ponto mais ocidental de Portugal continental?",
+      "kind": "choice",
+      "choices": [
+        "Cabo da Roca",
+        "Cabo Espichel",
+        "Cabo Carvoeiro",
+        "Cabo de São Vicente"
+      ],
+      "answer": 0,
+      "note": "O Cabo da Roca fica no concelho de Sintra.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-005",
+      "game": "quiz",
+      "category": "Portugal",
+      "level": 0,
+      "prompt": "Qual é a base das migas de pão alentejanas?",
+      "kind": "choice",
+      "choices": [
+        "Pão",
+        "Arroz",
+        "Massa",
+        "Batata"
+      ],
+      "answer": 0,
+      "note": "As migas são uma forma tradicional de aproveitar pão.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-006",
+      "game": "quiz",
+      "category": "Ciência",
+      "level": 0,
+      "prompt": "Qual é o maior órgão do corpo humano?",
+      "kind": "choice",
+      "choices": [
+        "Pele",
+        "Fígado",
+        "Pulmão",
+        "Coração"
+      ],
+      "answer": 0,
+      "note": "A pele reveste e protege o corpo.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-007",
+      "game": "quiz",
+      "category": "Ciência",
+      "level": 0,
+      "prompt": "Que planeta é famoso pela Grande Mancha Vermelha?",
+      "kind": "choice",
+      "choices": [
+        "Júpiter",
+        "Marte",
+        "Vénus",
+        "Neptuno"
+      ],
+      "answer": 0,
+      "note": "É uma tempestade de Júpiter.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-008",
+      "game": "quiz",
+      "category": "Ciência",
+      "level": 0,
+      "prompt": "Qual é o gás mais abundante na atmosfera terrestre?",
+      "kind": "choice",
+      "choices": [
+        "Azoto",
+        "Oxigénio",
+        "Dióxido de carbono",
+        "Hélio"
+      ],
+      "answer": 0,
+      "note": "O azoto representa cerca de 78% do ar seco.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-009",
+      "game": "quiz",
+      "category": "Ciência",
+      "level": 0,
+      "prompt": "Qual é a unidade do SI para a resistência elétrica?",
+      "kind": "choice",
+      "choices": [
+        "Ohm",
+        "Watt",
+        "Volt",
+        "Ampere"
+      ],
+      "answer": 0,
+      "note": "O ohm mede resistência elétrica.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-010",
+      "game": "quiz",
+      "category": "Ciência",
+      "level": 0,
+      "prompt": "Quantos lados tem um dodecágono?",
+      "kind": "choice",
+      "choices": [
+        "12",
+        "10",
+        "14",
+        "20"
+      ],
+      "answer": 0,
+      "note": "O prefixo dodeca significa doze.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-011",
+      "game": "quiz",
+      "category": "Cinema e TV",
+      "level": 0,
+      "prompt": "Qual é o nome do ogre verde protagonista de uma saga da DreamWorks?",
+      "kind": "choice",
+      "choices": [
+        "Shrek",
+        "Fiona",
+        "Hiccup",
+        "Po"
+      ],
+      "answer": 0,
+      "note": "Shrek vive num pântano.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-012",
+      "game": "quiz",
+      "category": "Cinema e TV",
+      "level": 0,
+      "prompt": "Em que filme da Pixar aparecem Woody e Buzz Lightyear?",
+      "kind": "choice",
+      "choices": [
+        "Toy Story",
+        "Cars",
+        "Up",
+        "Ratatouille"
+      ],
+      "answer": 0,
+      "note": "Woody e Buzz são brinquedos protagonistas da saga.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-013",
+      "game": "quiz",
+      "category": "Cinema e TV",
+      "level": 0,
+      "prompt": "Que objeto procura Indiana Jones no filme Os Salteadores da Arca Perdida?",
+      "kind": "choice",
+      "choices": [
+        "Arca da Aliança",
+        "Santo Graal",
+        "Pedra Filosofal",
+        "Anel Único"
+      ],
+      "answer": 0,
+      "note": "O primeiro filme lançado da saga centra-se na Arca da Aliança.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-014",
+      "game": "quiz",
+      "category": "Cinema e TV",
+      "level": 0,
+      "prompt": "Que personagem vive num ananás no fundo do mar?",
+      "kind": "choice",
+      "choices": [
+        "SpongeBob",
+        "Patrick",
+        "Garfield",
+        "Popeye"
+      ],
+      "answer": 0,
+      "note": "SpongeBob vive em Bikini Bottom.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-015",
+      "game": "quiz",
+      "category": "Cinema e TV",
+      "level": 0,
+      "prompt": "Qual é o apelido da família de Homer, Marge, Bart e Lisa?",
+      "kind": "choice",
+      "choices": [
+        "Simpson",
+        "Griffin",
+        "Flintstone",
+        "Jetson"
+      ],
+      "answer": 0,
+      "note": "A família vive na cidade fictícia de Springfield.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-016",
+      "game": "quiz",
+      "category": "Tecnologia",
+      "level": 0,
+      "prompt": "Que peça executa a maior parte das instruções dos programas de um PC?",
+      "kind": "choice",
+      "choices": [
+        "CPU",
+        "Monitor",
+        "Teclado",
+        "Coluna"
+      ],
+      "answer": 0,
+      "note": "A CPU é a unidade central de processamento.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-017",
+      "game": "quiz",
+      "category": "Nostalgia",
+      "level": 0,
+      "prompt": "Qual é o jogo em que se organizam blocos geométricos em queda?",
+      "kind": "choice",
+      "choices": [
+        "Tetris",
+        "Pac-Man",
+        "Pong",
+        "Frogger"
+      ],
+      "answer": 0,
+      "note": "O Tetris utiliza peças compostas por quatro quadrados.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-018",
+      "game": "quiz",
+      "category": "Tecnologia",
+      "level": 0,
+      "prompt": "Que símbolo é normalmente utilizado para iniciar uma hashtag?",
+      "kind": "choice",
+      "choices": [
+        "#",
+        "@",
+        "&",
+        "%"
+      ],
+      "answer": 0,
+      "note": "O cardinal identifica hashtags.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-019",
+      "game": "quiz",
+      "category": "Tecnologia",
+      "level": 0,
+      "prompt": "Qual é a função principal de um router?",
+      "kind": "choice",
+      "choices": [
+        "Encaminhar tráfego entre redes",
+        "Imprimir fotografias",
+        "Medir a temperatura",
+        "Carregar pilhas"
+      ],
+      "answer": 0,
+      "note": "Um router encaminha pacotes entre redes.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-quiz-020",
+      "game": "quiz",
+      "category": "Nostalgia",
+      "level": 0,
+      "prompt": "Qual destas consolas foi fabricada pela Sega?",
+      "kind": "choice",
+      "choices": [
+        "Mega Drive",
+        "Nintendo 64",
+        "PlayStation 2",
+        "Xbox"
+      ],
+      "answer": 0,
+      "note": "A Mega Drive é uma consola da Sega.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-001",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Quem compôs As Quatro Estações?",
+      "kind": "choice",
+      "choices": [
+        "Antonio Vivaldi",
+        "Ludwig van Beethoven",
+        "Frédéric Chopin",
+        "Claude Debussy"
+      ],
+      "answer": 0,
+      "note": "São quatro concertos para violino.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-002",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Que banda é conhecida pela canção Yellow?",
+      "kind": "choice",
+      "choices": [
+        "Coldplay",
+        "Oasis",
+        "Nirvana",
+        "Muse"
+      ],
+      "answer": 0,
+      "note": "Yellow faz parte de Parachutes.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-003",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Que artista lançou o álbum 21?",
+      "kind": "choice",
+      "choices": [
+        "Adele",
+        "Beyoncé",
+        "Rihanna",
+        "Pink"
+      ],
+      "answer": 0,
+      "note": "É o segundo álbum de estúdio de Adele.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-004",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Quem foi o vocalista dos Queen durante a formação clássica?",
+      "kind": "choice",
+      "choices": [
+        "Freddie Mercury",
+        "David Bowie",
+        "Mick Jagger",
+        "Sting"
+      ],
+      "answer": 0,
+      "note": "Freddie Mercury foi o vocalista da formação clássica.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-005",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Qual destes instrumentos é habitualmente tocado com um arco?",
+      "kind": "choice",
+      "choices": [
+        "Violoncelo",
+        "Tuba",
+        "Piano",
+        "Acordeão"
+      ],
+      "answer": 0,
+      "note": "O violoncelo é um instrumento de cordas friccionadas.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-006",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Que banda lançou Smells Like Teen Spirit?",
+      "kind": "choice",
+      "choices": [
+        "Nirvana",
+        "Metallica",
+        "Radiohead",
+        "Pearl Jam"
+      ],
+      "answer": 0,
+      "note": "A canção abre Nevermind.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-007",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Quem compôs a ópera A Flauta Mágica?",
+      "kind": "choice",
+      "choices": [
+        "Wolfgang Amadeus Mozart",
+        "Johann Strauss II",
+        "Giuseppe Verdi",
+        "Gioachino Rossini"
+      ],
+      "answer": 0,
+      "note": "A ópera de Mozart estreou em 1791.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-008",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Qual destes géneros está associado a Louis Armstrong?",
+      "kind": "choice",
+      "choices": [
+        "Jazz",
+        "Techno",
+        "Grunge",
+        "Reggaeton"
+      ],
+      "answer": 0,
+      "note": "Armstrong foi trompetista e cantor de jazz.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-009",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Que tambor da bateria acústica é habitualmente tocado com o pedal do pé?",
+      "kind": "choice",
+      "choices": [
+        "Bombo",
+        "Triângulo",
+        "Maracas",
+        "Caixa"
+      ],
+      "answer": 0,
+      "note": "O pedal aciona a baqueta do bombo.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-music-010",
+      "game": "music",
+      "category": "Música",
+      "level": 0,
+      "prompt": "Que grupo britânico tinha John Lennon e Paul McCartney como membros?",
+      "kind": "choice",
+      "choices": [
+        "The Beatles",
+        "The Who",
+        "Genesis",
+        "Blur"
+      ],
+      "answer": 0,
+      "note": "Lennon e McCartney integravam os Beatles.",
+      "difficulty": "Fácil"
+    },
+    {
+      "id": "estreia-wheel-001",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Apresenta um telejornal em que a notícia principal é o desaparecimento de um chinelo."
+    },
+    {
+      "id": "estreia-wheel-002",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Faz uma publicidade de luxo a um rolo de papel de cozinha."
+    },
+    {
+      "id": "estreia-wheel-003",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Cria um hino de dez segundos para a equipa adversária."
+    },
+    {
+      "id": "estreia-wheel-004",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Imita um empregado de hotel a explicar como funciona uma almofada."
+    },
+    {
+      "id": "estreia-wheel-005",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Escolhe um voluntário e inventem uma entrevista a um extraterrestre."
+    },
+    {
+      "id": "estreia-wheel-006",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Descreve uma sandes como se fosse uma obra de arte num museu."
+    },
+    {
+      "id": "estreia-wheel-007",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Faz uma cerimónia de entrega de prémios ao comando da televisão."
+    },
+    {
+      "id": "estreia-wheel-008",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Conta o enredo de uma novela em que todos os protagonistas são legumes."
+    },
+    {
+      "id": "estreia-wheel-009",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Faz de treinador a motivar uma equipa de meias desaparelhadas."
+    },
+    {
+      "id": "estreia-wheel-010",
+      "game": "wheel",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Ensina um passo de dança sentado e dá-lhe um nome."
+    },
+    {
+      "id": "estreia-never-001",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca procurei os óculos enquanto os tinha na cabeça."
+    },
+    {
+      "id": "estreia-never-002",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca me enganei no lado da porta que dizia puxar."
+    },
+    {
+      "id": "estreia-never-003",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca levei um saco de compras de propósito e o deixei no carro."
+    },
+    {
+      "id": "estreia-never-004",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca acenei a alguém que afinal estava a cumprimentar outra pessoa."
+    },
+    {
+      "id": "estreia-never-005",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca fui ver as horas ao telemóvel e acabei sem saber que horas eram."
+    },
+    {
+      "id": "estreia-never-006",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca abri o frigorífico várias vezes à espera de encontrar algo novo."
+    },
+    {
+      "id": "estreia-never-007",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca ensaiei uma discussão imaginária no duche."
+    },
+    {
+      "id": "estreia-never-008",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca fingi perceber as regras de um jogo só para não interromper."
+    },
+    {
+      "id": "estreia-never-009",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca escrevi uma mensagem enorme e acabei por enviar apenas um emoji."
+    },
+    {
+      "id": "estreia-never-010",
+      "game": "never",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Eu nunca fiz uma fotografia tão má que a guardei por piada."
+    },
+    {
+      "id": "estreia-likely-001",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem transformaria uma ida buscar pão numa aventura de duas horas?"
+    },
+    {
+      "id": "estreia-likely-002",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem seria escolhido para apresentar um concurso numa aldeia?"
+    },
+    {
+      "id": "estreia-likely-003",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem faria uma lista de compras com um índice remissivo?"
+    },
+    {
+      "id": "estreia-likely-004",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem se lembraria de levar guardanapos para uma caminhada?"
+    },
+    {
+      "id": "estreia-likely-005",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem faria de guia turístico numa cidade que nunca visitou?"
+    },
+    {
+      "id": "estreia-likely-006",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem montaria uma empresa de aluguer de guarda-chuvas para pombos?"
+    },
+    {
+      "id": "estreia-likely-007",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem seria capaz de discutir com uma máquina de venda automática e ganhar?"
+    },
+    {
+      "id": "estreia-likely-008",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem transformaria um jogo de cartas numa conferência científica?"
+    },
+    {
+      "id": "estreia-likely-009",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem organizaria um jantar formal para quatro plantas de interior?"
+    },
+    {
+      "id": "estreia-likely-010",
+      "game": "likely",
+      "category": "Amigos",
+      "level": 1,
+      "prompt": "Quem faria um discurso de agradecimento ao receber uma torrada?"
+    },
+    {
+      "id": "estreia-five-001",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Diz três coisas que se encontram numa mala de viagem."
+    },
+    {
+      "id": "estreia-five-002",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Nomeia três frutos que costumam ter sementes pequenas."
+    },
+    {
+      "id": "estreia-five-003",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Diz três coisas que se fazem com uma tesoura."
+    },
+    {
+      "id": "estreia-five-004",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Nomeia três coisas que podem estar dentro de uma gaveta."
+    },
+    {
+      "id": "estreia-five-005",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Indica três meios de transporte sem motor."
+    },
+    {
+      "id": "estreia-five-006",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Nomeia três coisas que se podem pendurar numa parede."
+    },
+    {
+      "id": "estreia-five-007",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Inventa três nomes de restaurantes para gigantes."
+    },
+    {
+      "id": "estreia-five-008",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Diz três razões imaginárias para um pato faltar ao trabalho."
+    },
+    {
+      "id": "estreia-five-009",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Inventa três objetos inúteis para levar à Lua."
+    },
+    {
+      "id": "estreia-five-010",
+      "game": "five",
+      "category": "Quotidiano",
+      "level": 0,
+      "prompt": "Diz três nomes possíveis para um super-herói que só sabe fazer torradas."
+    },
+    {
+      "id": "estreia-anonymous-001",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Qual é a pior atualização de software que um frigorífico poderia receber?"
+    },
+    {
+      "id": "estreia-anonymous-002",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Que nome teria uma novela sobre duas cadeiras rivais?"
+    },
+    {
+      "id": "estreia-anonymous-003",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Escreve o primeiro anúncio imobiliário para uma caverna de dragão."
+    },
+    {
+      "id": "estreia-anonymous-004",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Que frase diria um relógio quando alguém chega atrasado?"
+    },
+    {
+      "id": "estreia-anonymous-005",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Qual é o pior slogan para uma escola de condução de caracóis?"
+    },
+    {
+      "id": "estreia-anonymous-006",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Qual seria o título de um documentário sobre uma gaveta de talheres?"
+    },
+    {
+      "id": "estreia-anonymous-007",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Que pergunta faria um extraterrestre ao ver uma fila de supermercado?"
+    },
+    {
+      "id": "estreia-anonymous-008",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Que talento absurdo merecia um campeonato mundial?"
+    },
+    {
+      "id": "estreia-anonymous-009",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Escreve uma reclamação de um fantasma a viver num apartamento demasiado luminoso."
+    },
+    {
+      "id": "estreia-anonymous-010",
+      "game": "anonymous",
+      "category": "Absurdo",
+      "level": 1,
+      "prompt": "Que serviço inventarias para resolver um problema que ninguém tem?"
+    },
+    {
+      "id": "estreia-laugh-001",
+      "game": "laugh",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Interpreta um detetive a interrogar uma banana que se recusa a descascar."
+    },
+    {
+      "id": "estreia-laugh-002",
+      "game": "laugh",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Apresenta uma previsão meteorológica para o interior de uma caixa de sapatos."
+    },
+    {
+      "id": "estreia-laugh-003",
+      "game": "laugh",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Faz uma demonstração de um aspirador que tem medo de pó."
+    },
+    {
+      "id": "estreia-laugh-004",
+      "game": "laugh",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Faz de professor de etiqueta para um grupo de pinguins imaginários."
+    },
+    {
+      "id": "estreia-laugh-005",
+      "game": "laugh",
+      "category": "Palco",
+      "level": 1,
+      "prompt": "Imita uma impressora a tentar negociar férias."
+    },
+    {
+      "id": "estreia-court-001",
+      "game": "court",
+      "category": "Fantasia",
+      "level": 1,
+      "prompt": "Um polvo é acusado de ocupar oito lugares numa aula de piano."
+    },
+    {
+      "id": "estreia-court-002",
+      "game": "court",
+      "category": "Fantasia",
+      "level": 1,
+      "prompt": "O rei dos pinguins é acusado de declarar o verão feriado obrigatório."
+    },
+    {
+      "id": "estreia-court-003",
+      "game": "court",
+      "category": "Fantasia",
+      "level": 1,
+      "prompt": "Uma nuvem é acusada de estragar todas as fotografias de um casamento de unicórnios."
+    },
+    {
+      "id": "estreia-court-004",
+      "game": "court",
+      "category": "Fantasia",
+      "level": 1,
+      "prompt": "Um inventor de elevadores é acusado de instalar um botão que só leva a terça-feira."
+    },
+    {
+      "id": "estreia-court-005",
+      "game": "court",
+      "category": "Fantasia",
+      "level": 1,
+      "prompt": "Um sapateiro é acusado de fabricar sapatos que só andam de marcha-atrás."
+    },
+    {
+      "id": "estreia-spy-001",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 01",
+      "word": "Elevador"
+    },
+    {
+      "id": "estreia-spy-002",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 02",
+      "word": "Aspirador"
+    },
+    {
+      "id": "estreia-spy-003",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 03",
+      "word": "Pudim"
+    },
+    {
+      "id": "estreia-spy-004",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 04",
+      "word": "Girassol"
+    },
+    {
+      "id": "estreia-spy-005",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 05",
+      "word": "Ampulheta"
+    },
+    {
+      "id": "estreia-spy-006",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 06",
+      "word": "Canguru"
+    },
+    {
+      "id": "estreia-spy-007",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 07",
+      "word": "Telescópio"
+    },
+    {
+      "id": "estreia-spy-008",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 08",
+      "word": "Tartaruga"
+    },
+    {
+      "id": "estreia-spy-009",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 09",
+      "word": "Abajur"
+    },
+    {
+      "id": "estreia-spy-010",
+      "game": "spy",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Mistério da estreia 10",
+      "word": "Caleidoscópio"
+    },
+    {
+      "id": "estreia-forbidden-001",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 01",
+      "word": "Micro-ondas",
+      "banned": [
+        "aquecer",
+        "comida",
+        "ondas"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-002",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 02",
+      "word": "Semáforo",
+      "banned": [
+        "vermelho",
+        "verde",
+        "trânsito"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-003",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 03",
+      "word": "Pijama",
+      "banned": [
+        "dormir",
+        "noite",
+        "roupa"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-004",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 04",
+      "word": "Mochila",
+      "banned": [
+        "costas",
+        "escola",
+        "saco"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-005",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 05",
+      "word": "Gelado",
+      "banned": [
+        "frio",
+        "cone",
+        "verão"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-006",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 06",
+      "word": "Ténis",
+      "banned": [
+        "raquete",
+        "bola",
+        "campo"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-007",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 07",
+      "word": "Museu",
+      "banned": [
+        "arte",
+        "quadros",
+        "exposição"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-008",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 08",
+      "word": "Paraquedas",
+      "banned": [
+        "avião",
+        "saltar",
+        "ar"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-009",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 09",
+      "word": "Computador",
+      "banned": [
+        "teclado",
+        "ecrã",
+        "Internet"
+      ]
+    },
+    {
+      "id": "estreia-forbidden-010",
+      "game": "forbidden",
+      "category": "Palavras",
+      "level": 0,
+      "prompt": "Palavra da estreia 10",
+      "word": "Torneira",
+      "banned": [
+        "água",
+        "abrir",
+        "fechar"
+      ]
+    }
+  ]
+}
