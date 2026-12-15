@@ -13,8 +13,8 @@ android {
         applicationId = "pt.adega.mobile"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.0-rc1"
+        versionCode = 4
+        versionName = "1.0-rc2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -24,8 +24,9 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Hotfix: evitar otimização parcial R8 incompatível com o acesso entre Kotlin e OkHttp.
+                // Reativar apenas após validação do APK release em Android real.
+                enable = false
             }
         }
     }

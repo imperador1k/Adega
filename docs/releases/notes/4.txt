@@ -1,0 +1,1 @@
+Correção candidata para o encerramento inesperado no arranque da aplicação. Mantém o design premium, o controlo remoto e o sistema de atualizações.
