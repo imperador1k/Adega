@@ -43,6 +43,9 @@ class SyncTest {
         val polls = AtomicInteger()
         val actions = AtomicInteger()
         val releases = AtomicInteger()
+        val reads = AtomicInteger()
+        @Volatile var actionFailure: Exception? = null
+        @Volatile var readFailure: Exception? = null
         @Volatile var blocked = CountDownLatch(0)
         @Volatile var failure: Exception? = null
         @Volatile var lease = ControlState(Controller("OWNER", 1, 100), true, 10)
@@ -56,7 +59,11 @@ class SyncTest {
 
         override fun restore(saved: TrustedSession): LoginResult = error("unexpected")
 
-        override fun status(token: String) = lease
+        override fun status(token: String): ControlState {
+            reads.incrementAndGet()
+            readFailure?.let { throw it }
+            return lease
+        }
 
         override fun acquire(token: String) = lease
 
@@ -84,6 +91,7 @@ class SyncTest {
         override fun action(token: String, generation: Long, name: String, args: JSONObject) {
             check(blocked.count == 0L)
             actions.incrementAndGet()
+            actionFailure?.let { throw it }
         }
     }
 
@@ -257,5 +265,59 @@ class SyncTest {
         val old = api.polls.get()
         compose.mainClock.advanceTimeBy(12000)
         assertEquals(old, api.polls.get())
+    }
+
+    @Test
+    fun launchFailureRechecksWithoutRetryOrReacquisition() {
+        start()
+        val before = api.reads.get()
+        for ((code, status, message) in listOf(
+            Triple("APP_ALREADY_OPEN", 409, "Lutris já"),
+            Triple("APP_STARTING", 409, "a abrir"),
+            Triple("ACTION_FAILED", 503, "não confirmou"),
+        )) {
+            api.actionFailure = ApiFailure(status, code)
+            model.action("app.launch", JSONObject().put("id", "lutris"))
+            until { !model.state.busy }
+            assertTrue(model.state.message.contains(message))
+            assertTrue(model.state.canSend)
+        }
+        assertEquals(3, api.actions.get())
+        assertEquals(before + 3, api.reads.get())
+        assertEquals(0, api.releases.get())
+    }
+
+    @Test
+    fun revocationDuringRecoveryCancelsQueuedInput() {
+        start()
+        api.actionFailure = ApiFailure(503, "ACTION_FAILED")
+        api.readFailure = ApiFailure(401, "UNAUTHENTICATED")
+        model.action("app.launch", JSONObject().put("id", "lutris"))
+        model.pointerTap()
+        until { model.state.identity == null }
+        looper.idleFor(Duration.ofSeconds(2))
+        assertEquals(1, api.actions.get())
+        assertFalse(model.state.canSend)
+    }
+
+    @Test
+    fun uncertainInputDeliveryNeverReplaysAndResumeRevalidates() {
+        start()
+        api.actionFailure = java.io.IOException()
+        model.pointerTap()
+        model.pointerTap()
+        until { model.state.error }
+        assertFalse(model.state.canSend)
+        api.actionFailure = null
+        looper.idleFor(Duration.ofSeconds(2))
+        until { model.state.canSend }
+        assertEquals(1, api.actions.get())
+        model.onBackground()
+        assertFalse(model.state.canSend)
+        api.lease = ControlState(Controller("ADMIN", 2, 200), false, 10)
+        model.onForeground()
+        until { model.state.control != null }
+        assertFalse(model.state.canSend)
+        assertEquals(1, api.actions.get())
     }
 }

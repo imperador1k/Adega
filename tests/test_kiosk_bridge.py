@@ -50,6 +50,15 @@ class BridgeTests(unittest.TestCase):
     def test_dispatch_error(self):
         self.dispatch.side_effect=ApiError(503,'ACTION_FAILED')
         with self.assertRaises(ApiError): self.adapter.dispatch('app.home',{})
+    def test_launch_error_allowlist(self):
+        for code, expected, status in [('APP_STARTING','APP_STARTING',409),
+                                       ('APPLICATION_UNAVAILABLE','APPLICATION_UNAVAILABLE',503),
+                                       ('UNKNOWN','ACTION_FAILED',503)]:
+            self.dispatch.side_effect = ApiError(503,code)
+            with self.assertRaises(ApiError) as caught:
+                self.adapter.dispatch('app.launch',{'id':'lutris'})
+            self.assertEqual((caught.exception.code,caught.exception.status),(expected,status))
+
     def test_socket_mode(self):
         self.assertEqual(self.path.stat().st_mode & 0o777,0o660)
     def test_second_listener_refused(self):

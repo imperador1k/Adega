@@ -4,6 +4,8 @@ import org.json.JSONObject
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
+import okio.BufferedSink
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaType
 import java.net.InetAddress
@@ -45,7 +47,16 @@ class AdegaRepository(connection: PilotConnection = if (BuildConfig.DEBUG) Pilot
             val builder = Request.Builder().url(base + path).header("Accept", "application/json")
             token?.let { builder.header("Authorization", "Bearer $it") }
             val payload = if (method == "GET") null else (body?.toString() ?: "").toRequestBody("application/json; charset=utf-8".toMediaType())
-            https.newCall(builder.method(method, payload).build()).execute().use { response ->
+            // OkHttp can follow a 503 with Retry-After: 0 even with connection retries off.
+            val once = payload?.let { body ->
+                object : RequestBody() {
+                    override fun contentType() = body.contentType()
+                    override fun contentLength() = body.contentLength()
+                    override fun writeTo(sink: BufferedSink) = body.writeTo(sink)
+                    override fun isOneShot() = true
+                }
+            }
+            https.newCall(builder.method(method, once).build()).execute().use { response ->
                 val status = response.code
                 if (status == 204) return JSONObject()
                 val raw = response.body?.string().orEmpty()

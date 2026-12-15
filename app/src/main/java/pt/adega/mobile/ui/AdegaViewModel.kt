@@ -125,12 +125,17 @@ class AdegaViewModel internal constructor(
                 catch (_: Exception) { false }
                 finally { candidate.closeInput() }
             }
-            val verified = if (!forceSearch && verify(current)) current else discovery.find(::verify)
+            val verified = if (!forceSearch && verify(current)) current else {
+                val found = try { discovery.find(::verify) }
+                catch (_: IllegalStateException) { null }
+                found ?: current.takeIf { forceSearch && verify(it) }
+            }
             if (verified == null && rejectedCertificate) throw javax.net.ssl.SSLException("TLS")
             verified
         }, success = { address ->
             if (address == null) {
-                state = state.copy(message = "ADEGA não encontrada. Confirma a rede ou indica o endereço manualmente.", error = true)
+                initialDiscovery = false
+                state = state.copy(message = "Não encontrámos a ADEGA. Confirma o Wi-Fi e a permissão de rede local ou indica o IP do Acer.", error = true)
             } else {
                 if (address != lanAddress) {
                     repository.closeInput()
@@ -142,6 +147,7 @@ class AdegaViewModel internal constructor(
                 if (foreground && hasSavedSession) restoreSaved()
             }
         }, failure = {
+            initialDiscovery = false
             if (it is javax.net.ssl.SSLException) handleFailure(it)
             else state = state.copy(message = "Descoberta indisponível. Podes indicar o endereço manualmente.", error = true)
         })
@@ -184,7 +190,7 @@ class AdegaViewModel internal constructor(
     private fun postPump() {
         if (!pumpScheduled && !inFlight && !tickWaiting && pointer.pending) {
             pumpScheduled = true
-            main.postDelayed(pump, cadence.delayMs(SystemClock.elapsedRealtime()))
+            main.postDelayed(pump, if (pointer.motionFirst) cadence.delayMs(SystemClock.elapsedRealtime()) else 0L)
         }
     }
     private val pump = object : Runnable {
@@ -199,7 +205,7 @@ class AdegaViewModel internal constructor(
             if (inFlight || tickWaiting) return
             val current = token ?: return
             val generation = pointerGeneration ?: return
-            val command = pointer.take() ?: return
+            val command = pointer.takeForWire() ?: return
             val (name, args) = when (command) {
                 is RemoteInput.Move -> "pointer.move" to JSONObject().put("dx", command.x.toInt()).put("dy", command.y.toInt())
                 is RemoteInput.Scroll -> "pointer.scroll" to JSONObject().put("steps", command.steps)
@@ -207,7 +213,7 @@ class AdegaViewModel internal constructor(
                 is RemoteInput.Text -> "keyboard.text" to JSONObject().put("text", command.text)
                 is RemoteInput.Key -> "keyboard.key" to JSONObject().put("key", command.key)
             }
-            cadence.started(SystemClock.elapsedRealtime())
+            if (command is RemoteInput.Move || command is RemoteInput.Scroll) cadence.started(SystemClock.elapsedRealtime())
             runRequest(quiet = true, silent = true,
                 work = {
                     val start = SystemClock.elapsedRealtime()
@@ -262,6 +268,12 @@ class AdegaViewModel internal constructor(
     var state by mutableStateOf(MobileState())
         private set
 
+    // A single early read after a transport failure. Subsequent attempts use the normal tick.
+    private val recovery = Runnable {
+        if (foreground && !closed && !inFlight && token != null && state.control == null) refresh(true)
+    }
+    private var offlineReads = 0
+
     private val tick = object : Runnable {
         override fun run() {
             if (!foreground || closed) return
@@ -291,6 +303,7 @@ class AdegaViewModel internal constructor(
     }
     fun onBackground() {
         foreground = false
+        main.removeCallbacks(recovery)
         resumePending = false
         if (deferredAction != null) {
             deferredAction = null
@@ -348,7 +361,11 @@ class AdegaViewModel internal constructor(
                     val exception = e as? Exception ?: Exception()
                     if (failure != null) failure(exception) else handleFailure(exception)
                 })
-                if (previous != token) stats = PointerStats()
+                if (previous != token) {
+                    stats = PointerStats()
+                    offlineReads = 0
+                    main.removeCallbacks(recovery)
+                }
                 if (!foreground || resumePending) state = state.copy(control = null)
                 if (!state.canTrackPointer || state.control?.controller?.generation != pointerGeneration) cancelPointer()
                 if (!inFlight && foreground) {
@@ -370,6 +387,8 @@ class AdegaViewModel internal constructor(
 
     // Only the server enforces the deadline. Renewal alone is not a new presentation state.
     private fun applyControl(next: ControlState) {
+        offlineReads = 0
+        main.removeCallbacks(recovery)
         val old = state.control
         if (old != null && old.inControl == next.inControl &&
             old.controller?.role == next.controller?.role &&
@@ -382,6 +401,12 @@ class AdegaViewModel internal constructor(
         repository.closeInput()
         cancelPointer()
         val code = (e as? ApiFailure)?.code
+        val transient = e !is javax.net.ssl.SSLException &&
+            (e is java.io.IOException || e is IllegalStateException || (e is ApiFailure && e.status in 500..599))
+        if ((transient || code == "STALE_CONTROL") && state.control != null && foreground && token != null) {
+            main.removeCallbacks(recovery)
+            main.postDelayed(recovery, 1200)
+        }
         if (code == "UNAUTHENTICATED") {
             guestVisit = null
             token = null
@@ -392,16 +417,23 @@ class AdegaViewModel internal constructor(
         }
         if (code == "FORBIDDEN" && state.identity?.role == "GUEST") {
             guestVisit?.snapshot?.value = null
+            guestVisit?.message?.value = "O anfitrião retirou o acesso ao comando."
+            token = null
+            state = MobileState()
+            return
         }
         val message = when (code) {
             "INVALID_CREDENTIALS" -> "Credenciais inválidas."
             "RATE_LIMITED" -> "Demasiadas tentativas. Tenta mais tarde."
             "SESSION_CHANGED" -> "A sessão anterior mudou. Inicia o pedido novamente."
             "CONTROL_BUSY" -> "O comando está ocupado por outro utilizador."
-            "STALE_CONTROL" -> "Perdeste o controlo. Atualiza o estado."
+            "STALE_CONTROL" -> "O comando expirou ou passou para outra pessoa."
+            "ADAPTER_UNAVAILABLE" -> "O menu do Acer está indisponível. Confirma a sessão na televisão."
+            "APPLICATION_UNAVAILABLE" -> "A aplicação não está disponível nesta sessão do Acer."
+            "ACTION_FAILED", "HTTP_503" -> "O Acer não confirmou o pedido. Verifica a televisão antes de repetir."
             "FORBIDDEN" -> "O anfitrião retirou a autorização ou não tens permissão. Volta à área Social."
             "UNSUPPORTED_SERVER" -> "O servidor não é compatível. Confirma a versão da ADEGA com o anfitrião."
-            null -> if (e is javax.net.ssl.SSLException) "Falha TLS. Confirma o certificado da ADEGA, o endereço e a data do dispositivo." else "Falha de comunicação. Confirma o servidor e atualiza o estado."
+            null -> if (e is javax.net.ssl.SSLException) "Falha TLS. Confirma o certificado da ADEGA, o endereço e a data do dispositivo." else "Ligação interrompida. Confirma o Wi-Fi e o estado do Acer."
             else -> "O servidor recusou o pedido. Atualiza o estado antes de repetir."
         }
         state = state.copy(control = null, pendingSwitch = null, message = message, error = true)
@@ -426,7 +458,36 @@ class AdegaViewModel internal constructor(
     fun cancelSwitch() { if (!state.busy) state = state.copy(pendingSwitch = null, message = "", error = false) }
     fun refresh(quiet: Boolean = false) {
         val current = token ?: return
-        runRequest(quiet, work = { repository.status(current) }, success = ::applyControl, silent = quiet)
+        val search = connection.secure && offlineReads >= 1
+        val address = lanAddress
+        runRequest(quiet, work = {
+            try {
+                address to repository.status(current)
+            } catch (failure: java.io.IOException) {
+                if (!search || failure is javax.net.ssl.SSLException) throw failure
+                // Verify a changed DHCP address without sending credentials to an NSD hint.
+                val found = discovery.find { ip ->
+                    val candidate = connect(PilotConnection.WIFI, ip)
+                    try { candidate.verifyKiosk(); true }
+                    catch (_: Exception) { false }
+                    finally { candidate.closeInput() }
+                } ?: throw failure
+                val verified = connect(PilotConnection.WIFI, found)
+                try { found to verified.status(current) } finally { verified.closeInput() }
+            }
+        }, success = { (ip, control) ->
+            if (ip != lanAddress) {
+                repository.closeInput()
+                repository = connect(PilotConnection.WIFI, ip)
+                lanAddress = ip
+                endpointPrefs.edit().putString("address", ip).apply()
+            }
+            applyControl(control)
+        }, failure = {
+            offlineReads = if (it is java.io.IOException && it !is javax.net.ssl.SSLException)
+                (offlineReads + 1) % 3 else 0
+            handleFailure(it)
+        }, silent = quiet)
     }
     fun acquire() {
         val current = token ?: return
@@ -450,7 +511,47 @@ class AdegaViewModel internal constructor(
         if (!state.canSend) return
         if (pointer.pending) { state = state.copy(message = "A terminar os comandos anteriores. Tenta novamente.", error = true); return }
         cancelPointer()
-        runRequest(work = { repository.action(current, generation, name, args) }, success = { state = state.copy(message = if (name == "app.launch" || name == "app.home") "Pedido de abertura enviado. Confirma no Acer." else "Comando enviado ao Acer.") })
+        val title = pt.adega.mobile.domain.entertainmentApps.firstOrNull {
+            it.id == args.optString("id")
+        }?.title ?: "A aplicação"
+        runRequest(work = {
+            try {
+                repository.action(current, generation, name, args)
+                null
+            } catch (failure: ApiFailure) {
+                if (failure.code !in setOf("APP_ALREADY_OPEN", "APP_OTHER_OPEN", "APP_STARTING",
+                        "APP_CLOSING", "APP_BUSY", "APPLICATION_UNAVAILABLE", "LAUNCH_UNCONFIRMED",
+                        "ADAPTER_UNAVAILABLE", "ACTION_FAILED", "HTTP_503") ||
+                    failure.status !in setOf(409, 503)) throw failure
+                // Only a read. Never retry a launch, key, click or other desktop effect.
+                failure.code to repository.status(current)
+            }
+        }, success = { outcome ->
+            if (outcome == null) {
+                val message = when (name) {
+                    "app.launch" -> "Pedido de abertura enviado. Confirma na televisão."
+                    "app.home" -> "Pedido de regresso à ADEGA enviado."
+                    else -> "Comando enviado ao Acer."
+                }
+                state = state.copy(message = message)
+            } else {
+                val (code, confirmed) = outcome
+                applyControl(confirmed)
+                val same = confirmed.inControl && confirmed.controller?.generation == generation
+                val message = if (!same) "O comando mudou ou expirou. Confirma quem tem o controlo."
+                else when (code) {
+                    "APP_ALREADY_OPEN" -> "$title já está em execução na televisão."
+                    "APP_OTHER_OPEN" -> "Há outra aplicação aberta. Volta à ADEGA antes de abrir $title."
+                    "APP_STARTING" -> "O Acer ainda está a abrir uma aplicação. Aguarda um momento."
+                    "APP_CLOSING" -> "A aplicação anterior ainda está a fechar. Aguarda um momento."
+                    "APP_BUSY" -> "Confirma a mensagem no ecrã do Acer antes de continuar."
+                    "APPLICATION_UNAVAILABLE" -> "Não foi possível iniciar $title nesta sessão do Acer."
+                    "ADAPTER_UNAVAILABLE" -> "O menu do Acer está indisponível. Confirma a sessão na televisão."
+                    else -> "O Acer não confirmou o pedido. Verifica a televisão antes de repetir."
+                }
+                state = state.copy(message = message, error = !same || code != "APP_ALREADY_OPEN")
+            }
+        })
     }
     fun socialHost(path: String, body: JSONObject? = null, success: (JSONObject) -> Unit, failure: (String) -> Unit, poll: Boolean = false) {
         val current = token ?: return

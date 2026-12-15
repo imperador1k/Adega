@@ -16,6 +16,7 @@ class RemoteInputQueue(private val capacity: Int = 48) {
     private val items = ArrayDeque<RemoteInput>()
     init { require(capacity > 0) }
     val pending get() = items.isNotEmpty()
+    val motionFirst get() = items.peekFirst() is RemoteInput.Move || items.peekFirst() is RemoteInput.Scroll
     fun move(x: Double, y: Double) {
         if (!x.isFinite() || !y.isFinite()) return
         val old = items.lastOrNull() as? RemoteInput.Move
@@ -46,6 +47,20 @@ class RemoteInputQueue(private val capacity: Int = 48) {
         }
         return null
     }
+    // Preserve logical edit boundaries in the FIFO. Combine only adjacent unsent text on the wire.
+    fun takeForWire(): RemoteInput? {
+        val first = take()
+        if (first !is RemoteInput.Text) return first
+        val text = StringBuilder(first.text)
+        while (true) {
+            val next = items.peekFirst() as? RemoteInput.Text ?: break
+            if (text.length + next.text.length > 256) break
+            text.append(next.text)
+            items.removeFirst()
+        }
+        return RemoteInput.Text(text.toString())
+    }
+
     fun clear() = items.clear()
 }
 

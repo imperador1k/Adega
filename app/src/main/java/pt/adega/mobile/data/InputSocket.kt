@@ -58,7 +58,11 @@ internal class InputSocket(private val url: String, dns: okhttp3.Dns = okhttp3.D
                 fresh.events.offer(Event.Failed(IllegalStateException("Input closed")))
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                fresh.fail(if (response?.code == 401) ApiFailure(401, "UNAUTHENTICATED") else IllegalStateException("Input connection failed"))
+                fresh.fail(when (response?.code) {
+                    401 -> ApiFailure(401, "UNAUTHENTICATED")
+                    403 -> ApiFailure(403, "FORBIDDEN")
+                    else -> IllegalStateException("Input connection failed")
+                })
             }
         })
         active = fresh
