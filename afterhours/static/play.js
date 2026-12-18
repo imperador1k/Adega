@@ -8,10 +8,13 @@ function button(label,fn,cls='',parent=stage){
  const b=el('button',label,parent,cls);b.onclick=fn;return b
 }
 async function request(op,data){
- const response=await fetch('/api/party/'+op,data?{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Party '+key}:{})},body:JSON.stringify(data),signal:AbortSignal.timeout(8000)}:{})
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000)
+ try{
+ const response=await fetch('/api/party/'+op,data?{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Party '+key}:{})},body:JSON.stringify(data),signal:controller.signal}:{signal:controller.signal})
  const result=await response.json()
  if(!response.ok){if(response.status===403)leave();throw Error(result.message||'Sem ligação à sala.')}
  return result
+ }finally{clearTimeout(timer)}
 }
 function leave(){
  ++epoch;key=current=null;version='';clearTimeout(retry);sessionStorage.removeItem('after.key');socket?.close();join()
@@ -39,6 +42,7 @@ function show(s){
  info.textContent=s.players[s.me].name+'   ·   '+s.title+(s.round?'   ·   '+s.round+'/'+s.rounds:'')
  if(version===id)return
  version=id;current=s;stage.replaceChildren();$('leave').hidden=false
+ if(s.phase==='paused'){el('h2','Partida em pausa');el('p','Voltamos já. Mantém este separador aberto.');return}
  if(s.phase==='lobby'){
  el('h2','Já estás à mesa.')
  el('p','O anfitrião vai começar a partida.')
@@ -89,10 +93,12 @@ function show(s){
 function connect(){
  if(!key)return
  const session=++epoch
+ if(document.hidden)return
  const ws=socket=new WebSocket('wss://'+location.host+'/api/party/live')
+ const timeout=setTimeout(()=>{if(session===epoch){ws.close();resume()}},7500)
  ws.onopen=()=>{if(session===epoch)ws.send(key)}
- ws.onmessage=e=>{if(session===epoch)show(JSON.parse(e.data))}
- ws.onclose=()=>{if(session===epoch)recover()}
+ ws.onmessage=e=>{clearTimeout(timeout);if(session===epoch)show(JSON.parse(e.data))}
+ ws.onclose=()=>{clearTimeout(timeout);if(session===epoch)recover()}
 }
 async function recover(){
  if(!key)return
@@ -103,9 +109,10 @@ async function recover(){
  catch(e){if(key&&active===epoch){info.textContent='A recuperar a ligação…';retry=setTimeout(recover,2500)}}
 }
 function resume(){
- if(!key||document.hidden)return
- ++epoch;socket?.close();clearTimeout(retry);recover()
+ if(!key)return
+ ++epoch;socket?.close();clearTimeout(retry);if(!document.hidden)recover()
 }
+window.addEventListener('offline',()=>{if(key)info.textContent='Sem rede · volta ao Wi-Fi da ADEGA.'})
 window.addEventListener('online',resume)
 document.addEventListener('visibilitychange',resume)
 window.addEventListener('pageshow',e=>{if(e.persisted)resume()})

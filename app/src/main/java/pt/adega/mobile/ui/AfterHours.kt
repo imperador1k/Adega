@@ -13,6 +13,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -104,22 +106,24 @@ internal fun AfterHours(model: AdegaViewModel, close: () -> Unit) {
         if (error.isNotEmpty()) Notice(error, true)
         val url = target
         if (url == null) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(24.dp))
             Feature("After Hours", "ADEGA Originals · Junta-te à partida na televisão.", true)
             Spacer(Modifier.height(16.dp))
             Text("Para jogar, liga-te ao Wi-Fi da ADEGA e confirma que o anfitrião abriu uma sala.")
             Spacer(Modifier.height(16.dp))
-            if (owner != null) Primary("Anfitrião · Gerir sala", true) { managing = true; target = PARTY }
+            if (owner != null) Primary("Anfitrião · Criar ou gerir sala", true) { managing = true; target = PARTY }
             Primary("Jogador · Entrar com PIN", true) { target = PARTY; error = "" }
             ScanButton(true) {
                 target = partyCode(it)
                 error = if (target == null) "Usa o QR da sala After Hours." else ""
             }
+            }
         } else {
             val direct = remember(url, managing) { managing || model.hasPartyAddress() }
             if (direct) {
                 if (managing && owner == null) Notice("Volta a iniciar sessão como proprietário.", true)
-                else key(url, managing) { LocalParty(model, model.lanAddress, url.substringAfter("#", ""), if (managing) owner else null) }
+                else key(url, managing, owner, model.lanAddress) { LocalParty(model, model.lanAddress, url.substringAfter("#", ""), if (managing) owner else null) }
                 return@Column
             }
             key(url, attempt) {

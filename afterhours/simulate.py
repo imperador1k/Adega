@@ -20,6 +20,7 @@ from deployment.web_remote import create_app
 
 
 async def play(n,port,cert,key):
+    latency={4:.05,8:.1,12:.15,20:.2}[n]
     origin=f'https://localhost:{port}'
     context=ssl.create_default_context(cafile=str(cert))
 
@@ -42,9 +43,11 @@ async def play(n,port,cert,key):
             auth=owner
         conn=http.client.HTTPSConnection('localhost',port,context=context,timeout=8,source_address=(ip,0))
         try:
+            time.sleep(latency/2)
             conn.request('POST',('/api/v2/' if op.startswith('auth/') else '/api/party/')+op,json.dumps(data),headers={
                 'Origin':origin,'Content-Type':'application/json','Authorization':auth})
             response=conn.getresponse()
+            time.sleep(latency/2)
             assert response.status==expected,(op,response.status)
             if expected!=200: return
             return json.loads(response.read())
@@ -90,9 +93,22 @@ async def play(n,port,cert,key):
         s=request('host',approval)
         request('host',approval,expected=400)
         request('join',dict(name='Inválido',pin='x'),'',expected=400)
+        def manage(s,cmd,**fields):
+            return request('host',dict(command=cmd,room=s['room'],step=s['step'],**fields))
+        removed=request('join',dict(name='Sair',pin=s['pin']),'')['token']
+        request('host',dict(command='state'),'Party '+removed,expected=403)
+        s=manage(s,'remove',index=0,name='Sair')
+        request('state',{},'Party '+removed,expected=403)
         pairs=await asyncio.gather(*(join(i) for i in range(n)))
         proposal=request('tv',dict(command='next',step=s['step'],room=s['room']),'')
         s=request('host',dict(command='approve',proposal=proposal['proposal']))
+        for ws,_ in pairs:
+            await wait(ws,'answer')
+        s=manage(s,'pause')
+        for ws,_ in pairs:
+            await wait(ws,'paused')
+        request('answer',dict(room=s['room'],step=s['step'],value=0),'Party '+pairs[0][1],expected=400)
+        s=manage(s,'resume')
         await asyncio.gather(*(send(pair) for pair in pairs))
         ws,k=pairs[0]
         await ws.close()
@@ -101,14 +117,18 @@ async def play(n,port,cert,key):
         s=next_phase(s)
         for ws,k in pairs:
             assert len((await wait(ws,'result'))['ranking'])==n
-        next_phase(s)
+        s=next_phase(s)
         for ws,k in pairs:
             await wait(ws,'podium')
+        s=manage(s,'replay')
+        for ws,k in pairs:
+            lobby=await wait(ws,'lobby')
+            assert all(p['score']==0 for p in lobby['players'])
             await ws.close()
-        request('host',dict(command='close',room=s['room'],step=s['step']+1))
-        s=request('host',config)
+        manage(s,'close')
+        s=request('host',dict(config,seconds=15))
         token=request('join',dict(name='Voltar',pin=s['pin']),'')['token']
-        next_phase(s)
+        assert next_phase(s)['duration']==15
         server.shutdown()
         server.server_close()
         server=start_web()
@@ -116,7 +136,7 @@ async def play(n,port,cert,key):
         assert recovered['phase']=='lobby' and recovered['room']==s['room']
         request('auth/logout',{},expected=204)
         request('host',dict(command='state'),expected=403)
-        print(f'{n} players · HTTPS/WSS OK · {time.monotonic()-start:.2f} s · peak RSS {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.1f} MiB')
+        print(f'{n} players · +{int(latency*1000)} ms REST · HTTPS/WSS OK · {time.monotonic()-start:.2f} s · peak RSS {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.1f} MiB')
     finally:
         core.shutdown()
         core.server_close()

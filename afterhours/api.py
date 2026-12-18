@@ -110,7 +110,7 @@ def mount(app,origin,forward,path,address):
                     cmd=data.get('command')
                     check((data.get('room'),data.get('step')) == phase_id())
                     if r:
-                        check(cmd in ('next','accept','skip','close'))
+                        check(cmd in ('next','accept','skip','close','pause','resume','replay'))
                         check(set(data)=={'command','room','step'})
                     else:
                         check(cmd=='create' and set(data)=={'command','game','rounds','difficulty','category','teams'})
@@ -145,7 +145,9 @@ def mount(app,origin,forward,path,address):
                             return {'saved':True}
                         if cmd!='state':
                             check(r and data.get('room')==r['id'] and data.get('step')==r['step'],'A sala mudou. Atualiza o estado.')
-                            if cmd=='close':
+                            if cmd in ('remove','pause','resume','replay'):
+                                e.manage(cmd,data)
+                            elif cmd=='close':
                                 e.r=None
                                 e.save()
                             else:

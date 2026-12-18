@@ -63,6 +63,7 @@ class Engine:
         # No answers, roles, words, raw tokens or live prompts on disk.
         if self.r and self.r['phase']!='podium':
             data={k:self.r[k] for k in ('id','pin','host','expires','players','config','round','step')}
+            data['match']=self.r.get('match',self.r['id'])
             self.db.execute('INSERT OR REPLACE INTO checkpoint VALUES(1,?)',(json.dumps(data),))
         else:
             self.db.execute('DELETE FROM checkpoint')
@@ -95,7 +96,9 @@ class Engine:
                     teams=data.get('teams') is True or game=='forbidden',
                     speed=data.get('speed') is True, spies=number(data.get('spies',1),1,4),
                     category=text(data.get('category','Todas'),40),
-                    difficulty=text(data.get('difficulty','Todas'),16))
+                    difficulty=text(data.get('difficulty','Todas'),16),
+                    seconds=number(data.get('seconds',0),0,90))
+        check(config['seconds'] in (0,10,15,20,25,30,45,60,90),'Tempo inválido.')
         eligible=[c for c in self.cards if self.accept(c,config)]
         check(eligible,'Sem conteúdos com estes filtros.')
         self.r=dict(id=secrets.token_hex(12),pin=f'{secrets.randbelow(1000000):06d}',host=host,
@@ -120,6 +123,36 @@ class Engine:
                                  profile=data.get('profile') is True,team=('Ouro','Cobre')[len(r['players'])%2]))
         self.save()
         return key
+
+    def manage(self,command,data):
+        r=self.r
+        phase=r['phase']
+        if command=='remove':
+            check(phase=='lobby','Só podes retirar jogadores antes da partida.')
+            index=number(data.get('index'),0,len(r['players'])-1)
+            check(data.get('name')==r['players'][index]['name'],'A lista mudou.')
+            r['players'].pop(index)
+            for i,player in enumerate(r['players']):
+                player['team']=('Ouro','Cobre')[i%2]
+        elif command=='pause':
+            check(r['end'] and phase!='paused','Não há temporizador ativo.')
+            r.update(remaining=max(.01,r['end']-self.now()),previous=phase,phase='paused',end=0)
+        elif command=='resume':
+            check(phase=='paused','A partida não está em pausa.')
+            r.update(phase=r.pop('previous'),end=self.now()+r.pop('remaining'))
+        elif command=='replay':
+            check(phase=='podium','Termina a partida primeiro.')
+            # Keep the room and tickets. Each match has a distinct history key.
+            for player in r['players']:
+                player['score']=0
+            keep={k:r[k] for k in ('id','host','players','config','step','expires')}
+            r.clear()
+            r.update(keep,match=secrets.token_hex(12),pin=f'{secrets.randbelow(1000000):06d}',
+                     phase='lobby',round=0,end=0)
+        else:
+            raise ValueError('Operação inválida.')
+        r['step']+=1
+        self.save()
 
     def player(self,key):
         h=digest(key)
@@ -161,6 +194,8 @@ class Engine:
         r=self.r
         r['phaseIndex']+=1
         phase,duration=FLOW[r['game']][r['phaseIndex']]
+        if phase in ('answer','vote','write') and r['config'].get('seconds'):
+            duration=r['config']['seconds']
         r.update(phase=phase,step=r['step']+1,end=self.now()+duration,duration=duration,answers={})
 
     def options(self):
@@ -209,7 +244,7 @@ class Engine:
             if r['round']>=r['config']['rounds']:
                 return self.finish()
             return self.pick()
-        check(r['phase']!='podium')
+        check(r['phase'] not in ('podium','paused'))
         if not skip and r['phaseIndex']+1<len(FLOW[r['game']]):
             if r['phase']=='write':
                 r['entries']=[(i,v) for i,(v,_) in r['answers'].items() if v!=SKIP]
@@ -282,7 +317,7 @@ class Engine:
         r=self.r
         ranking=[{'name':p['name'] if p['profile'] else None,'score':p['score'],'team':p['team'] if r['config']['teams'] else None} for p in r['players']]
         self.db.execute('INSERT OR IGNORE INTO nights VALUES(?,?,?,?,?,?)',
-            (r['id'],r['config']['group'],datetime.fromtimestamp(self.now()).year,int(self.now()),r['config']['game'],json.dumps(ranking)))
+            (r.get('match',r['id']),r['config']['group'],datetime.fromtimestamp(self.now()).year,int(self.now()),r['config']['game'],json.dumps(ranking)))
         r.update(phase='podium',step=r['step']+1,end=0,answers={},entries=[])
         self.save()
 
@@ -322,10 +357,10 @@ class Engine:
                  round=r['round'],rounds=r['config']['rounds'],game=game,title=TITLES[game],
                  players=players,teams=r['config']['teams'] or game=='forbidden')
         if screen and phase=='lobby':
-            out['pin']=r['pin']
+            out.update(pin=r['pin'],group=r['config']['group'])
         if i is not None:
             out['me']=i
-        if phase=='lobby':
+        if phase in ('lobby','paused'):
             return out
         if phase in ('result','podium'):
             out['ranking']=self.board()

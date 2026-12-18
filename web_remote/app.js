@@ -145,7 +145,7 @@ render();health();
       const d=s.proposalData
       add('h2','Pedido da televisão')
       add('p',d.command==='create'?[catalog.games[d.game],d.rounds+' rondas',d.category,d.difficulty,d.teams?'Equipas':'Individual'].join(' · '):
-        ({next:'Avançar fase',skip:'Saltar desafio',accept:'Atribuir pontos',close:'Fechar sala'})[d.command])
+        ({pause:'Pausa',resume:'Retomar',replay:'Revanche',next:'Avançar fase',skip:'Saltar desafio',accept:'Atribuir pontos',close:'Fechar sala'})[d.command])
       for(const [op,title] of [['approve','Confirmar na TV'],['reject','Recusar']])
         btn(title,()=>command(op,{proposal:s.proposal}))
       return
@@ -157,9 +157,10 @@ render();health();
       const cat=select('Categoria',Object.fromEntries(['Todas',...catalog.categories].map(c=>[c,c])))
       const diff=select('Dificuldade',{'Todas':'Todas','Fácil':'Fácil','Médio':'Médio','Difícil':'Difícil'})
       const teams=select('Classificação',{no:'Individual',yes:'Equipas · Ouro e Cobre'})
+      const seconds=select('Tempo de resposta',{0:'Original',15:'15 s',30:'30 s',45:'45 s',60:'60 s'})
       const speed=select('Quiz',{no:'Só acertos',yes:'Bónus de rapidez'})
       const spies=select('Impostores',{1:1,2:2,3:3,4:4})
-      btn('Abrir sala',()=>command('create',{game:game.value,group:group.value,rounds:+rounds.value,level:+level.value,
+      btn('Abrir sala',()=>command('create',{game:game.value,group:group.value.trim()||'Amigos',seconds:+seconds.value,rounds:+rounds.value,level:+level.value,
         category:cat.value,difficulty:diff.value,teams:teams.value==='yes',speed:speed.value==='yes',spies:+spies.value}))
       btn('Épocas e conquistas',()=>command('history',{group:group.value}))
       btn('Criar pergunta da casa',()=>{
@@ -174,11 +175,21 @@ render();health();
     }
     add('h2',s.pin?'PIN · '+s.pin:s.title)
     add('p',s.players.length+' em jogo · Ronda '+s.round+'/'+s.rounds)
+    if(s.phase==='lobby'){
+      add('p',s.group+' · '+s.title)
+      s.players.forEach(({name,avatar},index)=>btn(avatar+' '+name+' · Retirar',()=>{
+        if(confirm('Retirar '+name+' da sala?'))command('remove',{index,name})
+      }))
+    }
+    if(s.phase==='paused')btn('Retomar',()=>command('resume'))
+    if(s.end)btn('Pausa',()=>command('pause'))
+    if(s.phase==='podium')btn('Revanche',()=>command('replay'))
+    for(const p of s.ranking||[])add('p',p.name+' · '+p.score+' pts')
     if(s.prompt)add('p',s.prompt)
     if(s.result)add('p',s.result.title)
     if(s.phase==='judge')btn('Conseguiram · +100',()=>command('accept'))
-    if(s.phase!=='podium')btn(({lobby:'Começar',judge:'Sem pontos',result:s.round===s.rounds?'Mostrar pódio':'Próxima ronda'})[s.phase]||'Terminar fase',()=>command('next'))
-    if(!['result','podium','lobby'].includes(s.phase))btn('Saltar desafio',()=>command('skip'))
+    if(!['paused','podium'].includes(s.phase))btn(({lobby:'Começar',judge:'Sem pontos',result:s.round===s.rounds?'Mostrar pódio':'Próxima ronda'})[s.phase]||'Terminar fase',()=>command('next'))
+    if(!['result','podium','lobby','paused'].includes(s.phase))btn('Saltar desafio',()=>command('skip'))
     btn('Fechar sala',()=>{if(confirm('Fechar a sala para todos?'))command('close')})
   }
   async function command(command,fields={}){
