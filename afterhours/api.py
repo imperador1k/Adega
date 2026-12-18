@@ -1,5 +1,6 @@
 """Optional transport mounted inside Remote Web, after its existing HTTPS guards."""
 import json
+import secrets
 import re
 import threading
 import time
@@ -61,16 +62,36 @@ def mount(app,origin,forward,path,address):
         return dict(games=TITLES,avatars=AVATARS,levels=LEVELS,
                     categories=sorted({c['category'] for c in e.cards}))
 
+    # TV proposals have no authority. Only the authenticated owner can execute
+    # the exact proposal once, against the same phase, within 45 seconds.
+    pending = None
+
+    def phase_id():
+        return (e.r['id'], e.r['step']) if e.r else (None, None)
+
+    def panel():
+        nonlocal pending
+        if pending and (pending['until'] <= time.monotonic() or pending['phase'] != phase_id()):
+            pending = None
+        state = e.view(screen=True)
+        if pending:
+            state.update(proposal=pending['id'], proposalData=pending['data'])
+        return state
+
     @app.get('/api/party/screen')
     def screen():
         if request.remote_addr!=address:
             return {},403
         with e.lock:
             e.tick()
-            return e.view(screen=True)
+            state = panel()
+            if state['phase']=='idle':
+                state.update(catalog())
+            return state
 
     @app.post('/api/party/<op>')
     def party(op):
+        nonlocal pending
         if not limit('join' if op=='join' else 'host' if op=='host' else 'play',
                      12 if op=='join' else 90 if op=='host' else 180):
             return {'message':'Aguarda antes de repetir.'},429
@@ -81,8 +102,37 @@ def mount(app,origin,forward,path,address):
             with e.lock:
                 e.tick()
                 r=e.r
-                if op=='host':
+                if op=='tv':
+                    if request.remote_addr != address or address is None:
+                        raise PermissionError
+                    panel()
+                    check(not pending, 'Já há um pedido na televisão.')
                     cmd=data.get('command')
+                    check((data.get('room'),data.get('step')) == phase_id())
+                    if r:
+                        check(cmd in ('next','accept','skip','close'))
+                        check(set(data)=={'command','room','step'})
+                    else:
+                        check(cmd=='create' and set(data)=={'command','game','rounds','difficulty','category','teams'})
+                        check(data['game'] in TITLES and type(data['teams']) is bool)
+                        check(type(data['rounds']) is int and 1<=data['rounds']<=30)
+                        check(data['difficulty'] in ('Todas','Fácil','Médio','Difícil'))
+                        check(data['category'] in ['Todas',*catalog()['categories']])
+                        check(any(e.accept(c,dict(data,level=0)) for c in e.cards),'Sem conteúdos. Escolhe Todas.')
+                    pending=dict(phase=phase_id(),until=time.monotonic()+45,id=secrets.token_hex(12),data=data)
+                    return panel()
+                if op=='host':
+                    if r and r['host']!=host:
+                        raise PermissionError
+                    panel()
+                    cmd=data.get('command')
+                    if cmd in ('approve','reject'):
+                        check(pending and pending['id']==data.get('proposal'),'Pedido expirado.')
+                        data=pending['data']
+                        pending=None
+                        if cmd=='reject':
+                            return panel()
+                        cmd=data['command']
                     if cmd=='create':
                         e.create(host,data)
                     else:
@@ -103,7 +153,7 @@ def mount(app,origin,forward,path,address):
                                 check(cmd!='accept' or r['phase']=='judge')
                                 check(cmd!='skip' or r['phase'] not in ('lobby','result','podium'))
                                 e.advance(cmd=='accept',cmd=='skip')
-                    return e.view(screen=True)
+                    return panel()
                 if op=='join':
                     token=e.join(data)
                     return dict(token=token,state=e.view(e.player(token)))

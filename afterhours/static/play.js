@@ -34,7 +34,7 @@ function join(){
  },'main')
 }
 function show(s){
- if(!key||current&&s.step<current.step)return
+ if(!key||current&&(s.room!==current.room||s.step<current.step||s.step===current.step&&current.submitted&&!s.submitted))return
  const id=[s.room,s.step,s.submitted,s.players.length].join('.')
  info.textContent=s.players[s.me].name+'   ·   '+s.title+(s.round?'   ·   '+s.round+'/'+s.rounds:'')
  if(version===id)return
@@ -87,6 +87,7 @@ function show(s){
  button('Prefiro passar',()=>send('Passo'))
 }
 function connect(){
+ if(!key)return
  const session=++epoch
  const ws=socket=new WebSocket('wss://'+location.host+'/api/party/live')
  ws.onopen=()=>{if(session===epoch)ws.send(key)}
@@ -95,9 +96,17 @@ function connect(){
 }
 async function recover(){
  if(!key)return
+ clearTimeout(retry)
  const active=epoch
+ if(!current&&!stage.childElementCount){el('p','A recuperar a ligação…');$('leave').hidden=false}
  try{const s=await request('state',{});if(active===epoch){show(s);retry=setTimeout(connect,1800)}}
  catch(e){if(key&&active===epoch){info.textContent='A recuperar a ligação…';retry=setTimeout(recover,2500)}}
 }
-window.addEventListener('pageshow',e=>{if(e.persisted&&key)socket?.close()})
+function resume(){
+ if(!key||document.hidden)return
+ ++epoch;socket?.close();clearTimeout(retry);recover()
+}
+window.addEventListener('online',resume)
+document.addEventListener('visibilitychange',resume)
+window.addEventListener('pageshow',e=>{if(e.persisted)resume()})
 request('catalog').then(c=>{catalog=c;key?recover():join()}).catch(()=>{info.textContent='A sala está indisponível. Confirma a rede.';button('Voltar a tentar',()=>location.reload())})

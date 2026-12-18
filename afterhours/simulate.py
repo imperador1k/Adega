@@ -1,5 +1,8 @@
-"""Loopback-only integration rehearsal. Uses an ephemeral CA and a stub Core identity."""
+"""Loopback-only integration rehearsal. Uses an ephemeral CA and a real temporary Core."""
 import asyncio
+import secrets
+from backend.core_v2.server import create_app as core_app
+from backend.core_v2.identity import IdentityService
 import http.client
 import json
 import logging
@@ -20,21 +23,30 @@ async def play(n,port,cert,key):
     origin=f'https://localhost:{port}'
     context=ssl.create_default_context(cafile=str(cert))
 
-    def core(path,method,body,token):
-        assert path=='auth/me' and token=='Bearer fixture'
-        return 200,b'{"account_id":1,"role":"OWNER"}'
+    password=secrets.token_urlsafe(24)
+    identity=IdentityService(cert.parent/f'core{n}.sqlite')
+    identity.bootstrap(password,secrets.token_urlsafe(24))
+    # Bind the actual upstream address or fail without contacting any other Core.
+    core=make_server('127.0.0.1',8766,core_app(identity),threaded=True)
+    threading.Thread(target=core.serve_forever,daemon=True).start()
 
-    app=create_app('localhost',port,core,':memory:','127.0.0.1')
-    server=make_server('127.0.0.1',port,app,threaded=True,ssl_context=(str(cert),str(key)))
-    threading.Thread(target=server.serve_forever,daemon=True).start()
-
-    def request(op,data,auth='Bearer fixture',ip='127.0.0.1'):
+    def start_web():
+        app=create_app('localhost',port,party=cert.parent/f'party{n}.sqlite',address='127.0.0.1')
+        server=make_server('127.0.0.1',port,app,threaded=True,ssl_context=(str(cert),str(key)))
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        return server
+    server=start_web()
+    owner=''
+    def request(op,data,auth=None,ip='127.0.0.1',expected=200):
+        if auth is None:
+            auth=owner
         conn=http.client.HTTPSConnection('localhost',port,context=context,timeout=8,source_address=(ip,0))
         try:
-            conn.request('POST','/api/party/'+op,json.dumps(data),headers={
+            conn.request('POST',('/api/v2/' if op.startswith('auth/') else '/api/party/')+op,json.dumps(data),headers={
                 'Origin':origin,'Content-Type':'application/json','Authorization':auth})
             response=conn.getresponse()
-            assert response.status==200,response.status
+            assert response.status==expected,(op,response.status)
+            if expected!=200: return
             return json.loads(response.read())
         finally:
             conn.close()
@@ -67,9 +79,20 @@ async def play(n,port,cert,key):
 
     try:
         start=time.monotonic()
-        s=request('host',dict(command='create',rounds=1,category='Portugal'))
+        login=request('auth/login',dict(account='owner',password=password,device_label='Ensaio'))
+        owner='Bearer '+login['access_token']
+        config=dict(command='create',rounds=1,category='Portugal',game='quiz',teams=False,difficulty='Todas')
+        request('tv',config,'','127.0.0.2',403)
+        proposal=request('tv',config,'')
+        assert proposal['phase']=='idle'
+        approval=dict(command='approve',proposal=proposal['proposal'])
+        request('host',approval,'',expected=403)
+        s=request('host',approval)
+        request('host',approval,expected=400)
+        request('join',dict(name='Inválido',pin='x'),'',expected=400)
         pairs=await asyncio.gather(*(join(i) for i in range(n)))
-        s=next_phase(s)
+        proposal=request('tv',dict(command='next',step=s['step'],room=s['room']),'')
+        s=request('host',dict(command='approve',proposal=proposal['proposal']))
         await asyncio.gather(*(send(pair) for pair in pairs))
         ws,k=pairs[0]
         await ws.close()
@@ -82,8 +105,21 @@ async def play(n,port,cert,key):
         for ws,k in pairs:
             await wait(ws,'podium')
             await ws.close()
+        request('host',dict(command='close',room=s['room'],step=s['step']+1))
+        s=request('host',config)
+        token=request('join',dict(name='Voltar',pin=s['pin']),'')['token']
+        next_phase(s)
+        server.shutdown()
+        server.server_close()
+        server=start_web()
+        recovered=request('state',{},'Party '+token)
+        assert recovered['phase']=='lobby' and recovered['room']==s['room']
+        request('auth/logout',{},expected=204)
+        request('host',dict(command='state'),expected=403)
         print(f'{n} players · HTTPS/WSS OK · {time.monotonic()-start:.2f} s · peak RSS {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.1f} MiB')
     finally:
+        core.shutdown()
+        core.server_close()
         server.shutdown()
         server.server_close()
 

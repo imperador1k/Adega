@@ -82,13 +82,16 @@ internal class PartyPageState {
 
 /** Player surface only. No Core token, JS bridge, file access or certificate exceptions. */
 @Composable
-internal fun AfterHours(close: () -> Unit) {
+internal fun AfterHours(model: AdegaViewModel, close: () -> Unit) {
+    var managing by remember { mutableStateOf(false) }
+    val owner = model.partyOwner()
     var target by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf("") }
     var attempt by remember { mutableIntStateOf(0) }
 
     fun back() {
         if (target != null) {
+            managing = false
             target = null
             error = ""
         } else close()
@@ -106,12 +109,19 @@ internal fun AfterHours(close: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             Text("Para jogar, liga-te ao Wi-Fi da ADEGA e confirma que o anfitrião abriu uma sala.")
             Spacer(Modifier.height(16.dp))
-            Primary("Entrar com PIN", true) { target = PARTY; error = "" }
+            if (owner != null) Primary("Anfitrião · Gerir sala", true) { managing = true; target = PARTY }
+            Primary("Jogador · Entrar com PIN", true) { target = PARTY; error = "" }
             ScanButton(true) {
                 target = partyCode(it)
                 error = if (target == null) "Usa o QR da sala After Hours." else ""
             }
         } else {
+            val direct = remember(url, managing) { managing || model.hasPartyAddress() }
+            if (direct) {
+                if (managing && owner == null) Notice("Volta a iniciar sessão como proprietário.", true)
+                else key(url, managing) { LocalParty(model, model.lanAddress, url.substringAfter("#", ""), if (managing) owner else null) }
+                return@Column
+            }
             key(url, attempt) {
                 PartyPlayer(url, Modifier.weight(1f), retry = { attempt++ }, close = close,
                     back = { target = null; error = "" })

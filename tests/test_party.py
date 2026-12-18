@@ -244,3 +244,31 @@ class PartyWithCore(unittest.TestCase):
         self.assertIn(post('v2/auth/logout', owner).status_code, (200, 204))
         self.assertEqual(post('party/host', owner, command='next', room=room['room'], step=room['step']).status_code, 403)
         self.assertEqual(post('party/state', player).json['phase'], 'lobby')
+
+
+class TelevisionApproval(unittest.TestCase):
+    def test_expiry_rejection_and_unauthorised_access(self):
+        from unittest.mock import patch
+        def forward(path, method, data, token):
+            return 200,b'{"role":"OWNER","account_id":7}'
+        app=create_app('localhost', forward=forward, party=':memory:', address='127.0.0.1')
+        client=app.test_client()
+        origin='https://localhost:9445'
+        def post(op, data):
+            headers={'Origin': origin}
+            if op=='host':
+                headers['Authorization']='Bearer owner'
+            return client.post('/api/party/'+op,base_url=origin,json=data,headers=headers)
+        new=dict(command='create',game='quiz',rounds=1,difficulty='Todas',category='Todas',teams=False)
+        self.assertEqual(post('tv',dict(new,command='history')).status_code,400)
+        self.assertEqual(post('tv',dict(new,role='OWNER')).status_code,400)
+        with patch('afterhours.api.time.monotonic',return_value=100):
+            first=post('tv',new).json
+            self.assertEqual(first['phase'],'idle')
+            self.assertEqual(post('tv',new).status_code,400)
+        with patch('afterhours.api.time.monotonic',return_value=146):
+            self.assertEqual(post('host',dict(command='approve',proposal=first['proposal'])).status_code,400)
+            second=post('tv',new).json
+            self.assertNotEqual(second['proposal'],first['proposal'])
+            self.assertEqual(post('host',dict(command='reject',proposal=second['proposal'])).json,{'phase':'idle'})
+            self.assertEqual(post('host',dict(command='approve',proposal=second['proposal'])).status_code,400)

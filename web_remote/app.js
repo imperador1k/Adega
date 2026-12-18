@@ -141,6 +141,15 @@ render();health();
   function draw(){
     const s=state
     panel.replaceChildren()
+    if(s.proposal){
+      const d=s.proposalData
+      add('h2','Pedido da televisão')
+      add('p',d.command==='create'?[catalog.games[d.game],d.rounds+' rondas',d.category,d.difficulty,d.teams?'Equipas':'Individual'].join(' · '):
+        ({next:'Avançar fase',skip:'Saltar desafio',accept:'Atribuir pontos',close:'Fechar sala'})[d.command])
+      for(const [op,title] of [['approve','Confirmar na TV'],['reject','Recusar']])
+        btn(title,()=>command(op,{proposal:s.proposal}))
+      return
+    }
     if(s.phase==='idle'){
       const game=select('Jogo',catalog.games),group=add('input');group.value='Amigos';group.placeholder='Grupo';group.maxLength=36
       const rounds=select('Rondas',{1:1,3:3,5:5,8:8,12:12,20:20});rounds.value='5'
@@ -196,7 +205,7 @@ render();health();
         btn('Voltar',draw);return
       }
       state=data
-      const id=[state.room,state.step,state.players?.length].join('-')
+      const id=[state.room,state.step,state.proposal,state.players?.length].join('-')
       if(previous!==id){previous=id;status.textContent='';draw()}
     }catch{status.textContent='Sem resposta. Confirma o estado da sala.'}
     finally{working=false}

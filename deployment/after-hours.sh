@@ -5,8 +5,8 @@ umask 077
 [[ $(id -un) == imperador1k ]] || { echo 'Executar como imperador1k sem sudo.'; exit 1; }
 cd "$(dirname "$0")/.."
 unit=adega-remote-web.service
-drop="$HOME/.config/systemd/user/$unit.d/80-after-hours.conf"
-dest="$HOME/.local/share/adega-after-hours"
+drop="$HOME/.config/systemd/user/$unit.d/90-party-integration.conf"
+dest="$HOME/.local/share/adega-party-integration"
 python="$HOME/adega-pilot-v06/.venv/bin/python"
 state="$HOME/.local/state/adega-after-hours"
 verify() {
@@ -26,17 +26,29 @@ rollback() {
     mv "$dest" "$dest.disabled.$(date +%s)"
 }
 check() {
+    previous="$HOME/.local/share/adega-after-hours"
+    previous_drop="$HOME/.config/systemd/user/$unit.d/80-after-hours.conf"
+    if [[ -e "$previous" || -e "$previous_drop" || -L "$previous" || -L "$previous_drop" ]]; then
+        [[ -d "$previous" && ! -L "$previous" && -f "$previous_drop" && ! -L "$previous_drop" ]]
+        (cd "$previous"; sha256sum --quiet -c SHA256SUMS)
+        cmp "$previous/service.conf" "$previous_drop"
+        while read -r f; do
+            [[ ! -L "$previous/$f" ]]
+            git show "542a06a:$f" | cmp - "$previous/$f"
+        done < <(git ls-tree -r --name-only 542a06a -- deployment web_remote afterhours)
+    fi
     [[ ! -e "$dest" && ! -L "$dest" && ! -e "$drop" && ! -L "$drop" ]]
     [[ -x "$python" && -z "$(git status --porcelain)" ]]
     cmp "$HOME/.config/systemd/user/$unit" deployment/$unit
     git diff --exit-code 34a732f -- deployment/autonomous.py deployment/web_autonomous.py deployment/$unit
-    for f in deployment/{web_autonomous,autonomous,web_remote}.py web_remote/{app.js,index.html,style.css}; do
+    for f in deployment/{web_autonomous,autonomous,web_remote}.py web_remote/{app.js,index.html,style.css,arch.svg,manifest.webmanifest}; do
         git show "34a732f:$f" | cmp - "$HOME/adega-web-remote/$f"
     done
     "$python" -B -m afterhours.manage validate
     systemctl --user is-active "$unit" || return 1
 }
 case "${1:-}" in
+ diagnose) "$python" -B -m deployment.party_diagnose ;;
  check) check ;;
  install)
     check
@@ -49,7 +61,20 @@ case "${1:-}" in
     (cd "$dest"; PYTHONPATH="$dest/lib" "$python" -B -c 'import afterhours.api, deployment.web_remote')
     cp -p "$HOME/.config/systemd/user/$unit" "$dest/unit.before"
     if [[ -f "$state/party.sqlite3" ]]; then
-        "$python" -B -m afterhours.manage export "$state/backup-$(date +%s).json"
+        "$python" -B - "$state" <<'PYBACKUP'
+from pathlib import Path
+import sqlite3,sys,time
+root=Path(sys.argv[1])
+db=sqlite3.connect((root/'party.sqlite3').as_uri()+'?mode=ro',uri=True)
+if db.execute("PRAGMA integrity_check").fetchall()!=[('ok',)]:
+    raise SystemExit("SQLite inválido.")
+if db.execute("SELECT COUNT(*) FROM checkpoint").fetchone()[0]:
+    raise SystemExit("Fechar a sala antes de atualizar.")
+backup=sqlite3.connect(root/f'backup-{time.time_ns()}.sqlite3')
+db.backup(backup)
+backup.close()
+db.close()
+PYBACKUP
     fi
     printf '[Service]\nWorkingDirectory=%s\nEnvironment=ADEGA_AFTER_HOURS=1\nEnvironment=PYTHONPATH=%s/lib\n' "$dest" "$dest" > "$dest/service.conf"
     (cd "$dest"; find deployment web_remote afterhours lib service.conf -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
@@ -63,5 +88,5 @@ case "${1:-}" in
     rollback; exit 1 ;;
  verify) verify ;;
  rollback) rollback ;;
- *) echo 'check | install | verify | rollback'; exit 2 ;;
+ *) echo 'diagnose | check | install | verify | rollback'; exit 2 ;;
 esac

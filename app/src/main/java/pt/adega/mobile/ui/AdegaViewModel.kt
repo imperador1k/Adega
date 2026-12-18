@@ -176,6 +176,8 @@ class AdegaViewModel internal constructor(
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var token: String? = null
+    internal fun partyOwner() = token.takeIf { connection.secure && state.identity?.role == "OWNER" }
+    internal fun hasPartyAddress() = connection.secure && (state.identity != null || endpointPrefs.getString("address", null) == lanAddress)
     internal var foreground by mutableStateOf(false)
         private set
     // Main-thread scheduler. Only explicit actions change the user-facing busy flag.

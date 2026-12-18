@@ -23,7 +23,7 @@ import pt.adega.mobile.ui.theme.*
 fun AdegaScreen(model: AdegaViewModel) {
     val identity = model.state.identity
     var games by rememberSaveable { mutableStateOf(false) }
-    if (games) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { AfterHours { games = false } }; return }
+    if (games) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { AfterHours(model) { games = false } }; return }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         if (identity == null || identity.role == "GUEST") Welcome(model) { games = true } else Dashboard(model) { games = true }
     }
