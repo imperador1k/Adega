@@ -54,7 +54,7 @@ class PartyLoopbackTest {
                 AdegaTheme {
                     Box(Modifier.fillMaxSize().background(Deep).padding(20.dp)) {
                         androidx.compose.material3.Surface(color=Deep) {
-                            PartyPanel("",owner,{true}) { op, body, auth ->
+                            PartyPanel("",owner,androidx.compose.runtime.remember{PartyPlace()},{true}) { op, body, auth ->
                                 calls.add(op)
                                 output.write(JSONObject().put("op",op).put("body",body).put("auth",auth).toString())
                                 output.newLine()
@@ -68,7 +68,12 @@ class PartyLoopbackTest {
             fun waitText(label:String){
                 compose.waitUntil(24000){compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
             }
-            waitText("Abrir sala")
+            waitText("Configurar")
+            capture("rc8-games")
+        compose.onNodeWithText("Configurar").performScrollTo().performClick()
+        capture("rc8-options")
+        compose.onNodeWithText("Rever partida").performScrollTo().performClick()
+        waitText("Abrir sala")
             capture("live-create")
             compose.onNodeWithText("Abrir sala").performScrollTo().performClick()
             waitText("Jogar também")
@@ -81,6 +86,13 @@ class PartyLoopbackTest {
             Assert.assertEquals(1,calls.count{it=="join"})
             compose.onNodeWithText("Começar").performScrollTo().performClick()
             waitText("Pausa")
+            capture("rc8-round")
+            waitText("Prefiro passar")
+            compose.onNodeWithText("Prefiro passar").performScrollTo()
+            capture("rc8-player")
+            compose.onNodeWithText("Prefiro passar").performClick()
+            waitText("Resposta recebida.")
+            Assert.assertEquals(1,calls.count{it=="answer"})
             compose.onNodeWithText("Pausa").performScrollTo().performClick()
             waitText("Retomar")
             compose.onNodeWithText("Retomar").performScrollTo().performClick()

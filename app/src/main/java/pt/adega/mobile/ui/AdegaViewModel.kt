@@ -175,7 +175,22 @@ class AdegaViewModel internal constructor(
     }
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    internal val place=PartyPlace()
     private var token: String? = null
+        set(value) {
+            if (field!=value) { place.key=null; events.clear(); reconnects=0; lastOk=0L }
+            field=value
+        }
+    internal val events=androidx.compose.runtime.mutableStateListOf<String>()
+    internal var reconnects by mutableStateOf(0)
+    internal var lastOk by mutableStateOf(0L)
+    private var retries=0
+    private fun record(code:String){
+        if(events.firstOrNull()?.endsWith(code)==true)return
+        val time=java.text.SimpleDateFormat("dd/MM HH:mm:ss",java.util.Locale.ROOT).format(java.util.Date())
+        events.add(0,"$time · Core · $code")
+        if(events.size>32)events.removeAt(32)
+    }
     internal fun partyOwner() = token.takeIf { connection.secure && state.identity?.role == "OWNER" }
     internal fun hasPartyAddress() = connection.secure && (state.identity != null || endpointPrefs.getString("address", null) == lanAddress)
     internal var foreground by mutableStateOf(false)
@@ -280,7 +295,7 @@ class AdegaViewModel internal constructor(
     var state by mutableStateOf(MobileState())
         private set
 
-    // A single early read after a transport failure. Subsequent attempts use the normal tick.
+    // Only read-only status probes may retry. The normal lease timer stays independent.
     private val recovery = Runnable {
         if (foreground && !closed && !inFlight && token != null && state.control == null) refresh(true)
     }
@@ -375,6 +390,7 @@ class AdegaViewModel internal constructor(
                 })
                 if (previous != token) {
                     stats = PointerStats()
+                    retries=0
                     offlineReads = 0
                     main.removeCallbacks(recovery)
                 }
@@ -399,6 +415,9 @@ class AdegaViewModel internal constructor(
 
     // Only the server enforces the deadline. Renewal alone is not a new presentation state.
     private fun applyControl(next: ControlState) {
+        if (retries>0) { reconnects++; record("INFO · Ligação recuperada") }
+        retries=0
+        lastOk=System.currentTimeMillis()
         offlineReads = 0
         main.removeCallbacks(recovery)
         val old = state.control
@@ -415,10 +434,20 @@ class AdegaViewModel internal constructor(
         val code = (e as? ApiFailure)?.code
         val transient = e !is javax.net.ssl.SSLException &&
             (e is java.io.IOException || e is IllegalStateException || (e is ApiFailure && e.status in 500..599))
-        if ((transient || code == "STALE_CONTROL") && state.control != null && foreground && token != null) {
+        if ((transient || code == "STALE_CONTROL") && foreground && token != null) {
             main.removeCallbacks(recovery)
-            main.postDelayed(recovery, 1200)
+            val delayMs=longArrayOf(1200,2400,4800)
+            if(retries<delayMs.size) main.postDelayed(recovery,delayMs[retries++])
+        } else {
+            main.removeCallbacks(recovery)
         }
+        record(when {
+            e is javax.net.ssl.SSLException -> "ERRO · TLS · Confirma a data e o certificado"
+            code=="UNAUTHENTICATED" -> "ERRO · AUTH · Volta a entrar"
+            code=="STALE_CONTROL" -> "AVISO · LEASE · Consulta o comando"
+            e is ApiFailure -> "AVISO · HTTP ${e.status} · Confirma o serviço"
+            else -> "AVISO · LAN · Verifica o Wi-Fi e o Acer"
+        })
         if (code == "UNAUTHENTICATED") {
             guestVisit = null
             token = null
@@ -445,7 +474,7 @@ class AdegaViewModel internal constructor(
             "ACTION_FAILED", "HTTP_503" -> "O Acer não confirmou o pedido. Verifica a televisão antes de repetir."
             "FORBIDDEN" -> "O anfitrião retirou a autorização ou não tens permissão. Volta à área Social."
             "UNSUPPORTED_SERVER" -> "O servidor não é compatível. Confirma a versão da ADEGA com o anfitrião."
-            null -> if (e is javax.net.ssl.SSLException) "Falha TLS. Confirma o certificado da ADEGA, o endereço e a data do dispositivo." else "Ligação interrompida. Confirma o Wi-Fi e o estado do Acer."
+            null -> if (e is javax.net.ssl.SSLException) "Falha TLS. Confirma o certificado da ADEGA, o endereço e a data do dispositivo." else "Ligação instável. A restabelecer ligação à ADEGA…"
             else -> "O servidor recusou o pedido. Atualiza o estado antes de repetir."
         }
         state = state.copy(control = null, pendingSwitch = null, message = message, error = true)
@@ -470,7 +499,7 @@ class AdegaViewModel internal constructor(
     fun cancelSwitch() { if (!state.busy) state = state.copy(pendingSwitch = null, message = "", error = false) }
     fun refresh(quiet: Boolean = false) {
         val current = token ?: return
-        val rediscover = connection.secure && offlineReads >= 1
+        val rediscover = connection.secure && (offlineReads == 1 || offlineReads == 4)
         val address = lanAddress
         runRequest(quiet, work = {
             try {
@@ -497,7 +526,7 @@ class AdegaViewModel internal constructor(
             applyControl(control)
         }, failure = {
             offlineReads = if (it is java.io.IOException && it !is javax.net.ssl.SSLException)
-                (offlineReads + 1) % 3 else 0
+                if (offlineReads>=4) 2 else offlineReads+1 else 0
             handleFailure(it)
         }, silent = quiet)
     }

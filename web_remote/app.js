@@ -160,6 +160,24 @@ render();health();
       const seconds=select('Tempo de resposta',{0:'Original',15:'15 s',30:'30 s',45:'45 s',60:'60 s'})
       const speed=select('Quiz',{no:'Só acertos',yes:'Bónus de rapidez'})
       const spies=select('Impostores',{1:1,2:2,3:3,4:4})
+      const help=add('p')
+      help.setAttribute('aria-live','polite')
+      function explain(){
+        const g=catalog.guides?.[game.value]
+        if(!g)return
+        help.textContent=g.minimum+' ou mais participantes · '+g.rule+' '+g.score
+        for(const [field,choices] of [[cat,g.categories],[diff,g.difficulties]]){
+          field.value='Todas'
+          for(const opt of field.options)opt.disabled=opt.value!=='Todas'&&!choices.includes(opt.value)&&!(opt.value==='Da casa'&&['quiz','final'].includes(game.value))
+        }
+        speed.disabled=!['quiz','music','final'].includes(game.value)
+        if(speed.disabled)speed.value='no'
+        seconds.disabled=!g.timed
+        if(!g.timed)seconds.value='0'
+        spies.disabled=game.value!=='spy'
+      }
+      game.onchange=explain
+      explain()
       btn('Abrir sala',()=>command('create',{game:game.value,group:group.value.trim()||'Amigos',seconds:+seconds.value,rounds:+rounds.value,level:+level.value,
         category:cat.value,difficulty:diff.value,teams:teams.value==='yes',speed:speed.value==='yes',spies:+spies.value}))
       btn('Épocas e conquistas',()=>command('history',{group:group.value}))
@@ -177,7 +195,8 @@ render();health();
     add('p',s.players.length+' em jogo · Ronda '+s.round+'/'+s.rounds)
     if(s.phase==='lobby'){
       add('p',s.group+' · '+s.title)
-      s.players.forEach(({name,avatar},index)=>btn(avatar+' '+name+' · Retirar',()=>{
+      add('p',s.display?'Televisão ligada':'Abre After Hours na televisão.')
+      s.players.forEach(({name,avatar,online},index)=>btn(avatar+' '+name+(online===false?' · sem sinal':'')+' · Retirar',()=>{
         if(confirm('Retirar '+name+' da sala?'))command('remove',{index,name})
       }))
     }
@@ -195,10 +214,11 @@ render();health();
   async function command(command,fields={}){
     if(working||!token||role!=='OWNER')return
     const session=epoch
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000)
     working=true
     try{
       const response=await fetch('/api/party/host',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-        body:JSON.stringify({command,room:state?.room,step:state?.step,...fields}),signal:AbortSignal.timeout(8000)})
+        body:JSON.stringify({command,room:state?.room,step:state?.step,...fields}),signal:controller.signal})
       const data=await response.json()
       if(session!==epoch)return
       if(!response.ok){status.textContent=data.message||'Operação indisponível.';return}
@@ -216,10 +236,10 @@ render();health();
         btn('Voltar',draw);return
       }
       state=data
-      const id=[state.room,state.step,state.proposal,state.players?.length].join('-')
+      const id=[state.room,state.step,state.proposal,state.room&&state.display,JSON.stringify(state.players)].join('-')
       if(previous!==id){previous=id;status.textContent='';draw()}
     }catch{status.textContent='Sem resposta. Confirma o estado da sala.'}
-    finally{working=false}
+    finally{clearTimeout(timeout);working=false}
   }
   host.ontoggle=()=>{if(host.open)command('state')}
   function refreshHost(){

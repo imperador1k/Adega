@@ -106,14 +106,17 @@ internal fun AfterHours(model: AdegaViewModel, close: () -> Unit) {
         if (error.isNotEmpty()) Notice(error, true)
         val url = target
         if (url == null) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Spacer(Modifier.height(24.dp))
             Feature("After Hours", "ADEGA Originals · Junta-te à partida na televisão.", true)
-            Spacer(Modifier.height(16.dp))
-            Text("Para jogar, liga-te ao Wi-Fi da ADEGA e confirma que o anfitrião abriu uma sala.")
-            Spacer(Modifier.height(16.dp))
-            if (owner != null) Primary("Anfitrião · Criar ou gerir sala", true) { managing = true; target = PARTY }
+
+            Notice(if(model.state.control!=null) "Ligado à ADEGA" else "Liga-te ao Wi-Fi da ADEGA.")
+            var help by remember { mutableStateOf(false) }
+
+            if (owner != null) Primary("Criar ou gerir partida", true) { managing = true; target = PARTY }
             Primary("Jogador · Entrar com PIN", true) { target = PARTY; error = "" }
+            TextButton({help=!help}){Text("Como jogar")}
+            if(help) Notice("Lê o QR da televisão ou introduz os seis algarismos. Escolhe uma alcunha e uma mascote. Segue as pistas na TV e responde aqui. Podes passar sem perder pontos.")
             ScanButton(true) {
                 target = partyCode(it)
                 error = if (target == null) "Usa o QR da sala After Hours." else ""

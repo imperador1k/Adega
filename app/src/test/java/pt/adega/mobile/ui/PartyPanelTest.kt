@@ -47,7 +47,7 @@ class PartyPanelTest {
             AdegaTheme {
                 Box(Modifier.fillMaxSize().background(Deep).padding(20.dp)) {
                     androidx.compose.material3.Surface(color=Deep) {
-                        PartyPanel("",owner,{true}) { op, body, auth ->
+                        PartyPanel("",owner,androidx.compose.runtime.remember{PartyPlace()},{true}) { op, body, auth ->
                             calls.add(op)
                             when(op){
                                 "catalog" -> JSONObject("""{"games":{"quiz":"Quiz da Adega"},"avatars":["🦊"],"categories":["Portugal"]}""")
@@ -75,6 +75,9 @@ class PartyPanelTest {
         fun waitText(label:String){
             compose.waitUntil(12000){compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
         }
+        waitText("Configurar")
+        compose.onNodeWithText("Configurar").performScrollTo().performClick()
+        compose.onNodeWithText("Rever partida").performScrollTo().performClick()
         waitText("Abrir sala")
         capture("party-create")
         compose.onNodeWithText("Abrir sala").performScrollTo().performClick()

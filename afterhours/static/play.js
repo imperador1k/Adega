@@ -1,6 +1,14 @@
 'use strict'
 const $=id=>document.getElementById(id), stage=$('stage'),info=$('info')
-let key=sessionStorage.getItem('after.key'),socket,version='',current,catalog,retry,epoch=0
+function ticket(value){
+ try{
+  if(value===undefined)return sessionStorage.getItem('after.key')
+  if(value)sessionStorage.setItem('after.key',value)
+  else sessionStorage.removeItem('after.key')
+ }catch{return null}
+}
+let failures=0
+let key=ticket(),socket,version='',current,catalog,retry,epoch=0
 function el(tag,content='',parent=stage,cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=content;parent.append(e);return e
 }
@@ -12,12 +20,15 @@ async function request(op,data){
  try{
  const response=await fetch('/api/party/'+op,data?{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Party '+key}:{})},body:JSON.stringify(data),signal:controller.signal}:{signal:controller.signal})
  const result=await response.json()
- if(!response.ok){if(response.status===403)leave();throw Error(result.message||'Sem ligação à sala.')}
+ if(!response.ok){if(response.status===403&&key)leave();throw Error(result.message||'Sem ligação à sala.')}
  return result
+ }catch(e){
+ if(e.name==='AbortError'||e instanceof TypeError)throw Error('Sem resposta do Acer. Confirma o Wi-Fi e aguarda antes de repetir.')
+ throw e
  }finally{clearTimeout(timer)}
 }
 function leave(){
- ++epoch;key=current=null;version='';clearTimeout(retry);sessionStorage.removeItem('after.key');socket?.close();join()
+ ++epoch;key=current=null;version='';clearTimeout(retry);ticket(null);socket?.close();join()
 }
 $('leave').onclick=leave
 function join(){
@@ -31,21 +42,27 @@ function join(){
  let profile=false
  button('Guardar alcunha na época · Não',e=>{profile=!profile;e.target.textContent='Guardar alcunha na época · '+(profile?'Sim':'Não')})
  const b=button('Entrar na sala',async()=>{
+ if(!/^\d{6}$/.test(pin.value)){info.textContent='O PIN tem seis algarismos. Vê o código na televisão.';pin.focus();return}
+ if(!name.value.trim()){info.textContent='Escolhe uma alcunha para entrar.';name.focus();return}
  b.disabled=true
- try{const r=await request('join',{pin:pin.value,name:name.value,avatar,profile});key=r.token;sessionStorage.setItem('after.key',key);show(r.state);connect()}
+ try{const r=await request('join',{pin:pin.value,name:name.value,avatar,profile});key=r.token;ticket(key);show(r.state);connect()}
  catch(e){info.textContent=e.message;b.disabled=false}
  },'main')
 }
 function show(s){
  if(!key||current&&(s.room!==current.room||s.step<current.step||s.step===current.step&&current.submitted&&!s.submitted))return
- const id=[s.room,s.step,s.submitted,s.players.length].join('.')
+ failures=0
+ const id=[s.room,s.step,s.submitted,JSON.stringify(s.players)].join('.')
  info.textContent=s.players[s.me].name+'   ·   '+s.title+(s.round?'   ·   '+s.round+'/'+s.rounds:'')
  if(version===id)return
- version=id;current=s;stage.replaceChildren();$('leave').hidden=false
+ document.onvisibilitychange=null;version=id;current=s;stage.replaceChildren();$('leave').hidden=false
  if(s.phase==='paused'){el('h2','Partida em pausa');el('p','Voltamos já. Mantém este separador aberto.');return}
  if(s.phase==='lobby'){
  el('h2','Já estás à mesa.')
- el('p','O anfitrião vai começar a partida.')
+ el('p','O anfitrião vai começar a partida. Mantém este separador aberto.')
+ const guide=catalog.guides?.[s.game]
+ if(guide){el('h3','Como jogar');el('p',guide.rule);el('p',guide.score)}
+ el('h3',s.players.length+' à mesa')
  for(const p of s.players)el('div',p.avatar+'  '+p.name+(s.teams?' · '+p.team:''),stage,'row')
  return
  }
@@ -106,10 +123,10 @@ async function recover(){
  const active=epoch
  if(!current&&!stage.childElementCount){el('p','A recuperar a ligação…');$('leave').hidden=false}
  try{const s=await request('state',{});if(active===epoch){show(s);retry=setTimeout(connect,1800)}}
- catch(e){if(key&&active===epoch){info.textContent='A recuperar a ligação…';retry=setTimeout(recover,2500)}}
+ catch(e){if(key&&active===epoch){info.textContent='A recuperar a ligação…';retry=setTimeout(recover,Math.min(12000,1500*2**Math.min(3,failures++)))}}
 }
 function resume(){
- if(!key)return
+ if(!key||!catalog)return
  ++epoch;socket?.close();clearTimeout(retry);if(!document.hidden)recover()
 }
 window.addEventListener('offline',()=>{if(key)info.textContent='Sem rede · volta ao Wi-Fi da ADEGA.'})

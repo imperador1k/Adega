@@ -8,6 +8,7 @@ from collections import OrderedDict, deque
 
 from flask import request, send_from_directory, Response
 from .live import serve
+from .guide import guides
 from .catalog import TITLES, AVATARS, ROOT, LEVELS, check
 from .engine import Engine, digest
 
@@ -22,6 +23,7 @@ class Upgraded(Response):
 
 def mount(app,origin,forward,path,address):
     e=Engine(path)
+    display_until=0
     limits=OrderedDict()
     sockets=threading.BoundedSemaphore(32)
 
@@ -59,7 +61,7 @@ def mount(app,origin,forward,path,address):
 
     @app.get('/api/party/catalog')
     def catalog():
-        return dict(games=TITLES,avatars=AVATARS,levels=LEVELS,
+        return dict(protocol=8,guides=guides(e.cards),games=TITLES,avatars=AVATARS,levels=LEVELS,
                     categories=sorted({c['category'] for c in e.cards}))
 
     # TV proposals have no authority. Only the authenticated owner can execute
@@ -74,16 +76,20 @@ def mount(app,origin,forward,path,address):
         if pending and (pending['until'] <= time.monotonic() or pending['phase'] != phase_id()):
             pending = None
         state = e.view(screen=True)
+        state["display"]=time.monotonic()<display_until
         if pending:
             state.update(proposal=pending['id'], proposalData=pending['data'])
         return state
 
     @app.get('/api/party/screen')
     def screen():
-        if request.remote_addr!=address:
+        nonlocal display_until
+        if not address or request.remote_addr!=address:
             return {},403
         with e.lock:
             e.tick()
+            if request.headers.get("X-Adega-Display")=="tv":
+                display_until=time.monotonic()+5
             state = panel()
             if state['phase']=='idle':
                 state.update(catalog())
@@ -164,6 +170,7 @@ def mount(app,origin,forward,path,address):
                 if not re.fullmatch('Party [A-Za-z0-9_-]{43}',key):
                     raise PermissionError
                 i=e.player(key[6:])
+                e.seen_at[digest(key[6:])]=e.now()
                 if op=='answer':
                     e.submit(i,data)
                 return e.view(i)

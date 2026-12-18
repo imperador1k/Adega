@@ -23,8 +23,8 @@ import pt.adega.mobile.ui.theme.*
 fun AdegaScreen(model: AdegaViewModel) {
     val identity = model.state.identity
     var games by rememberSaveable { mutableStateOf(false) }
-    if (games) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { AfterHours(model) { games = false } }; return }
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+    if (games) { Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) { AfterHours(model) { games = false } }; return }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         if (identity == null || identity.role == "GUEST") Welcome(model) { games = true } else Dashboard(model) { games = true }
     }
 }
@@ -76,7 +76,10 @@ private fun Dashboard(model: AdegaViewModel, games: () -> Unit) {
                                     ControlBar(state, model)
                                     Message(state)
                                     when (page) {
-                                        Page.HOME -> { HomeScreen(state, model) { page = Page.REMOTE }; OutlinedButton(games, Modifier.fillMaxWidth()) { Text("After Hours · Jogos") } }
+                                        Page.HOME -> {
+                                            OutlinedButton(games, Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("After Hours · Jogos") }
+                                            HomeScreen(state, model) { page = Page.REMOTE }
+                                        }
                                         Page.SOCIAL -> HostSocialScreen(model)
                                         Page.PROFILE -> Preferences(model)
                                         else -> Unit

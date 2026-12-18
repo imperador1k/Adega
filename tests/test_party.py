@@ -27,6 +27,18 @@ class Party(unittest.TestCase):
     def send(self,i,v):
         self.e.submit(i,{'room':self.e.r['id'],'step':self.e.r['step'],'value':v})
 
+    def test_presence_is_private_and_ephemeral(self):
+        from afterhours.guide import guides
+        self.assertEqual(set(guides(load())),set(TITLES))
+        self.start()
+        self.assertTrue(self.e.view(screen=True)['players'][0]['online'])
+        self.send(0,0)
+        self.assertEqual(self.e.view(screen=True)['received'],1)
+        self.assertNotIn('received',self.e.view(1))
+        self.assertNotIn('online',self.e.view(1)['players'][0])
+        self.now+=36
+        self.assertFalse(self.e.view(screen=True)['players'][0]['online'])
+
     def test_quiz_groups(self):
         for size in (4,8,12,20):
             r=self.start(n=size)
@@ -270,5 +282,5 @@ class TelevisionApproval(unittest.TestCase):
             self.assertEqual(post('host',dict(command='approve',proposal=first['proposal'])).status_code,400)
             second=post('tv',new).json
             self.assertNotEqual(second['proposal'],first['proposal'])
-            self.assertEqual(post('host',dict(command='reject',proposal=second['proposal'])).json,{'phase':'idle'})
+            self.assertEqual(post('host',dict(command='reject',proposal=second['proposal'])).json,{'phase':'idle','display':False})
             self.assertEqual(post('host',dict(command='approve',proposal=second['proposal'])).status_code,400)

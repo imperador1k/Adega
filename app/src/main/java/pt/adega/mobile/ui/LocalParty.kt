@@ -51,19 +51,22 @@ private fun JSONObject.strings(key:String): List<String> {
     return List(a.length()){a.getString(it)}
 }
 
+internal class PartyPlace { var key by mutableStateOf<String?>(null) }
+
 @Composable
 internal fun LocalParty(model:AdegaViewModel, address:String, initial:String, owner:String?) {
     val transport=remember(address) { PartyTransport(address) }
-    PartyPanel(initial,owner,{model.foreground && (owner==null || owner==model.partyOwner())},transport::request)
+    PartyPanel(initial,owner,model.place,{model.foreground && (owner==null || owner==model.partyOwner())},transport::request)
 }
 
 @Composable
-internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
+internal fun PartyPanel(initial:String,owner:String?,place:PartyPlace,active:()->Boolean,
                         request:(String,JSONObject,String?)->JSONObject) {
     val allowed by rememberUpdatedState(active)
     val transport by rememberUpdatedState(request)
     val scope=rememberCoroutineScope()
-    var ticket by remember { mutableStateOf<String?>(null) }
+    var ticket by place::key
+    var submitting by remember { mutableStateOf(false) }
     var seat by remember { mutableStateOf<JSONObject?>(null) }
     var connected by remember { mutableStateOf(false) }
     var catalog by remember { mutableStateOf<JSONObject?>(null) }
@@ -75,9 +78,11 @@ internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
     var name by remember { mutableStateOf("") }
 
     suspend fun send(op:String, body:JSONObject=JSONObject()) {
-        if (busy && (op=="state" || body.optString("command")=="state")) return
-        while (busy) delay(25)
-        if (denied || !allowed()) return
+        val read=op in listOf("catalog","state") || body.optString("command")=="state"
+        if(submitting || (busy && read)) return
+        if(!read) submitting=true
+        while(busy) delay(50)
+        if (denied || !allowed()) { submitting=false; return }
         busy=true
         try {
             val auth=when(op){
@@ -98,11 +103,17 @@ internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
                     ticket=res.getString("token")
                     seat=res.getJSONObject("state")
                     if(owner==null) state=seat
+                    else state=state?.let { panel ->
+                        val joined=res.getJSONObject("state")
+                        if(panel.optString("room")==joined.optString("room") && panel.optInt("step")==joined.optInt("step"))
+                            JSONObject(panel.toString()).put("players",joined.getJSONArray("players"))
+                        else panel
+                    }
                 }
                 "state","answer" -> { seat=res; if(owner==null) state=res }
                 "host" -> {
                     state=res
-                    if(res.optString("room") != seat?.optString("room")) {ticket=null;seat=null}
+                    if(res.optString("phase")=="idle" || seat!=null && res.optString("room") != seat?.optString("room")) {ticket=null;seat=null}
                 }
                 else -> state=res
             }
@@ -115,7 +126,7 @@ internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
         } catch(e:javax.net.ssl.SSLException){connected=false;message="Certificado público inválido. Confirma a data e o servidor."}
         catch(e:IllegalArgumentException){message=e.message ?: "Pedido inválido."}
         catch(e:Exception){connected=false;message=if(e.message=="inactive") "Ativa o After Hours no Acer." else "Sem ligação ao jogo. Confirma o Wi-Fi e a porta 9445."}
-        finally {busy=false}
+        finally {busy=false; submitting=false}
     }
     LaunchedEffect(Unit){
         while(isActive && !denied){
@@ -124,21 +135,24 @@ internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
                 catalog==null -> send("catalog")
                 owner!=null -> {
                     send("host",JSONObject().put("command","state"))
-                    if(ticket!=null && connected && state?.optInt("step")!=seat?.optInt("step")) send("state")
+                    if(ticket!=null && connected && (seat==null || state?.optInt("step")!=seat?.optInt("step") ||
+                        state?.optString("phase")=="lobby" && state?.optJSONArray("players")?.length()!=seat?.optJSONArray("players")?.length())) send("state")
                 }
                 ticket!=null -> send("state")
             }
-            delay(if(message.isNotEmpty()) 2400L else 900L)
+            delay(if(!connected) 3600L else if(state?.optString("phase")=="idle") 2000L else 1000L)
         }
     }
     val s=state
     val c=catalog
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    val scroll=rememberScrollState()
+    LaunchedEffect(s?.optString("phase"),s?.optInt("step")){scroll.scrollTo(0)}
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Text(if(owner!=null)"Anfitrião" else "Jogador", style=MaterialTheme.typography.titleLarge)
         if(connected && !denied) Text("Acer ligado · rede local",style=MaterialTheme.typography.labelMedium)
         if(message.isNotBlank()) Text(message)
         if(c==null || denied) return@Column
-        if(s==null && owner==null){
+        if(s==null && owner==null && ticket==null){
             OutlinedTextField(pin,{pin=it.filter(Char::isDigit).take(6)},label={Text("PIN")})
             OutlinedTextField(name,{name=it.take(18)},label={Text("Alcunha")})
             val avatar=selector("Mascote",c.strings("avatars"))
@@ -166,22 +180,22 @@ internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
             Primary("Confirmar",true){act("approve")}
             TextButton({act("reject")}){Text("Recusar")}
         } else if(phase=="idle"){
-            Text("Criar sala",style=MaterialTheme.typography.titleLarge)
-            var group by remember { mutableStateOf("") }
-            OutlinedTextField(group,{group=it.take(36)},singleLine=true,label={Text("Nome da sessão · opcional")})
-            val ids=games.keys().asSequence().toList().sortedBy { it!="quiz" }
-            val game=ids[selector("Jogo",ids.map{games.getString(it)})]
-            val rounds=listOf("5","1","3","8","12","20","30")
-            val n=rounds[selector("Rondas",rounds)]
-            val category=listOf("Todas")+c.strings("categories")
-            val cat=category[selector("Categoria",category)]
-            val levels=listOf("Todas","Fácil","Médio","Difícil")
-            val diff=levels[selector("Dificuldade",levels)]
-            val team=selector("Modo",listOf("Individual","Equipas"))
-            val seconds=listOf(0,15,30,45,60)[selector("Respostas",listOf("Tempo original","15 s","30 s","45 s","60 s"))]
-            Primary("Abrir sala",true){act("create",JSONObject().put("group",group.trim().ifEmpty{"Amigos"}).put("seconds",seconds).put("game",game).put("rounds",n.toInt()).put("teams",team==1).put("category",cat).put("difficulty",diff))}
+            CreateParty(c,submitting){act("create",it)}
         } else {
             Text(s.optString("title")+" · "+s.getJSONArray("players").length()+" à mesa")
+            val rosterNow=s.getJSONArray("players")
+            if(owner!=null && s.has("display")){
+                val live=(0 until rosterNow.length()).count{rosterNow.getJSONObject(it).optBoolean("online")}
+                Notice("$live com sinal recente · "+if(s.optBoolean("display"))"TV no jogo" else "Abre After Hours na TV")
+            }
+            if(phase=="lobby"){
+                val guide=s.optJSONObject("guide") ?: c.optJSONObject("guides")?.optJSONObject(s.optString("game"))
+                guide?.let { Notice(it.optString("rule")+" "+it.optString("score")) }
+                if(owner==null)Text("Já estás à mesa. O anfitrião vai começar.")
+            } else {
+                Kicker("Ronda ${s.optInt("round")} de ${s.optInt("rounds")}")
+                if(owner!=null && phase in listOf("write","answer","vote")) Notice("Respostas recebidas · ${s.optInt("received")}")
+            }
             if(s.has("pin")) {
                 Text(s.optString("group")+" · PIN "+s.getString("pin"),style=MaterialTheme.typography.titleLarge)
                 RoomQr(s.getString("pin"))
@@ -207,7 +221,12 @@ internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
                     } else Text("Também estás a jogar.")
                     val roster=s.getJSONArray("players")
                     var selected by remember(s.optString("room"),s.optInt("step")){mutableIntStateOf(-1)}
-                    repeat(roster.length()){index->
+                    var manage by remember{mutableStateOf(false)}
+                    if(roster.length()>0) {
+                        Notice(List(roster.length()){ val p=roster.getJSONObject(it); (if(p.optBoolean("online",true))"● " else "○ ")+p.getString("name") }.joinToString("   "))
+                        TextButton({manage=!manage}){Text("Gerir participantes")}
+                    }
+                    if(manage) repeat(roster.length()){index->
                         val player=roster.getJSONObject(index)
                         val nick=player.getString("name")
                         if(selected==index){
@@ -220,9 +239,9 @@ internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
                 if(phase=="paused") Primary("Retomar",true){act("resume")}
                 if(s.optDouble("end",0.0)>0) TextButton({act("pause")}){Text("Pausa")}
                 if(phase=="judge") Primary("Conseguiram",true){act("accept")}
-                if(phase !in listOf("paused","podium")) Primary(if(phase=="lobby")"Começar" else "Avançar",true){act("next")}
+                if(phase !in listOf("paused","podium")) Primary(if(phase=="lobby")"Começar" else "Avançar",!submitting && (phase!="lobby" || rosterNow.length() >= (s.optJSONObject("guide")?.optInt("minimum",1) ?: 1))){act("next")}
                 if(phase !in listOf("lobby","result","podium","paused")) TextButton({act("skip")}){Text("Saltar")}
-                var confirmClose by remember { mutableStateOf(false) }
+                var confirmClose by remember(s.optString("room"),phase) { mutableStateOf(false) }
                 if (confirmClose) {
                     Primary("Sim, terminar para todos",true){act("close")}
                     TextButton({confirmClose=false}){Text("Continuar a jogar")}
@@ -264,10 +283,10 @@ internal fun PartyPanel(initial:String,owner:String?,active:()->Boolean,
 
 @Composable
 private fun selector(title:String,labels:List<String>):Int {
-    var index by remember{mutableIntStateOf(0)}
+    var index by androidx.compose.runtime.saveable.rememberSaveable(labels){mutableIntStateOf(0)}
     var open by remember{mutableStateOf(false)}
     Box {
-        OutlinedButton({open=true}){Text("$title · "+labels[index])}
+        OutlinedButton({open=true},Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("$title · "+labels[index])}
         DropdownMenu(open,{open=false}){
             labels.forEachIndexed{i,label->DropdownMenuItem(text={Text(label)},onClick={index=i;open=false})}
         }
@@ -284,4 +303,64 @@ private fun RoomQr(pin:String) {
         android.graphics.Bitmap.createBitmap(pixels,360,360,android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
     }
     Image(bitmap,"QR da sala",Modifier.size(176.dp))
+}
+
+
+@Composable
+private fun CreateParty(c:JSONObject,pending:Boolean,create:(JSONObject)->Unit){
+    var step by remember { mutableIntStateOf(0) }
+    var group by remember { mutableStateOf("") }
+    val games=c.getJSONObject("games")
+    val ids=games.keys().asSequence().toList().sortedBy{it!="quiz"}
+    var game by remember {mutableStateOf(ids.first())}
+    val info=c.optJSONObject("guides")?.optJSONObject(game)
+    Kicker("Criar partida · ${step+1} de 3")
+    if(step==0) {
+        Primary("Partida rápida · Quiz",!pending && games.has("quiz")){
+            create(JSONObject().put("game","quiz").put("rounds",5))
+        }
+        Text("Ou escolhe uma modalidade")
+    }
+    if(step==0) {
+        var open by remember{mutableStateOf(false)}
+        Box{
+            OutlinedButton({open=true},Modifier.fillMaxWidth().heightIn(min=52.dp)){ Text(games.getString(game)+"   ▾") }
+            DropdownMenu(open,{open=false}){ids.forEach{id->
+                DropdownMenuItem(text={Text(games.getString(id))},onClick={game=id;open=false})
+            }}
+        }
+    } else Heading(games.getString(game))
+    if(info!=null && step!=1){
+        Text(info.getString("symbol")+"   ·   Mínimo de ${info.getInt("minimum")} à mesa")
+        Notice(info.getString("rule"))
+        Notice(info.getString("score"))
+    }
+    key(game){
+        var config by remember {mutableStateOf(JSONObject())}
+        val steps=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+        if(step==1) steps.SaveableStateProvider("options"){
+            OutlinedTextField(group,{group=it.take(36)},singleLine=true,label={Text("Nome da sessão · opcional")})
+            val rounds=listOf("5","1","3","8","12","20","30")
+            val n=rounds[selector("Rondas",rounds)]
+            val cats=listOf("Todas")+(info?:c).strings("categories")
+            val cat=if(cats.size>2)cats[selector("Categoria",cats)] else "Todas"
+            val levels=listOf("Todas")+(info?.strings("difficulties")?:listOf("Fácil","Médio","Difícil"))
+            val diff=if(levels.size>2)levels[selector("Dificuldade",levels)] else "Todas"
+            val team=game=="forbidden" || selector("Modo",listOf("Individual","Equipas"))==1
+            val sec=if(info?.optBoolean("timed",true)!=false) listOf(0,15,30,45,60)[selector("Respostas",listOf("Tempo original","15 s","30 s","45 s","60 s"))] else 0
+            Primary("Rever partida",true){
+                config=JSONObject().put("group",group.trim().ifEmpty{"Amigos"}).put("seconds",sec).put("game",game)
+                    .put("rounds",n.toInt()).put("teams",team).put("category",cat).put("difficulty",diff)
+                step=2
+            }
+        }
+        if(step==0) Primary("Configurar",true){step=1}
+        if(step==2){
+            Text(config.getString("group")+" · ${config.getInt("rounds")} rondas · "+if(config.getBoolean("teams"))"Equipas" else "Individual")
+            Notice("Categoria · ${config.getString("category")}   /   Dificuldade · ${config.getString("difficulty")}")
+            if(config.getInt("seconds")>0) Notice("Respostas · ${config.getInt("seconds")} s")
+            Primary("Abrir sala",!pending){create(JSONObject(config.toString()))}
+        }
+        if(step>0) TextButton({step--}){Text("Voltar")}
+    }
 }

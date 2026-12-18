@@ -116,8 +116,19 @@ internal fun Preferences(model: AdegaViewModel) {
     OutlinedButton(onClick = { model.refresh() }, enabled = !state.busy) {
         Text("Verificar ligação")
     }
-    TextButton(onClick = { diagnostics = !diagnostics }) { Text("Diagnóstico do comando") }
-    if (diagnostics) {
+    if(model.lastOk>0L) Notice("Última ligação · "+android.text.format.DateFormat.format("HH:mm:ss",model.lastOk))
+    Notice("Acer · ${model.lanAddress}  ·  ${model.reconnects} reconexões")
+    if(user.role=="OWNER") TextButton(onClick = { diagnostics = !diagnostics }) { Text("Diagnóstico do comando") }
+    if (diagnostics && user.role=="OWNER") {
+        var onlyErrors by remember { mutableStateOf(false) }
+        TextButton({onlyErrors=!onlyErrors}){Text(if(onlyErrors)"Todos os eventos" else "Filtrar erros")}
+        val lines=model.events.filter{!onlyErrors || "ERRO" in it}
+        if(lines.isEmpty()) Notice("Sem ocorrências neste filtro.")
+        lines.take(8).forEach { Notice(it) }
+        OutlinedButton({
+            val clipboard=context.getSystemService(android.content.ClipboardManager::class.java)
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ADEGA",lines.joinToString("\n")))
+        },enabled=lines.isNotEmpty()){Text("Copiar diagnóstico sem dados pessoais")}
         Notice("Pedidos aceites · ${model.stats.accepted}")
         model.stats.latencyMs?.let { Notice("Tempo de resposta · ≈ $it ms") }
         Notice("Para configurar a rede, termina sessão e abre as opções avançadas.")

@@ -20,7 +20,7 @@ from deployment.web_remote import create_app
 
 
 async def play(n,port,cert,key):
-    latency={4:.05,8:.1,12:.15,20:.2}[n]
+    latency={4:.05,8:.1,12:.15,20:.25}[n]
     origin=f'https://localhost:{port}'
     context=ssl.create_default_context(cafile=str(cert))
 

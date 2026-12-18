@@ -198,6 +198,19 @@ class SyncTest {
     }
 
     @Test
+    fun recoveryReadsBeforeHeartbeatWithoutActions() {
+        start()
+        api.failure = java.io.IOException()
+        looper.idleFor(Duration.ofSeconds(10))
+        until { model.state.error }
+        api.failure = null
+        looper.idleFor(Duration.ofMillis(1300))
+        until { model.state.canSend }
+        assertEquals(1, model.reconnects)
+        assertEquals(0, api.actions.get())
+    }
+
+    @Test
     fun disconnectRecoverAndRevoke() {
         start()
         api.failure = java.io.IOException()

@@ -15,6 +15,7 @@ def serve(engine,request):
     last=None
     key=None
     ping=None
+    confirmed=True
     try:
         sock.settimeout(1)
         headers=[(k.lower().encode('ascii'),v.encode('latin1')) for k,v in request.headers.items()]
@@ -35,12 +36,16 @@ def serve(engine,request):
                     engine.tick()
                     i=engine.player(key)
                     r=engine.r
+                    phase=r["phase"]
+                    if confirmed:
+                        engine.seen_at[r['players'][i]['key']]=engine.now()
+                        confirmed=False
                     version=(r['step'],len(r['players']),i in r.get('answers',{}))
                     payload=engine.view(i) if last!=version else None
                 if payload:
                     sock.sendall(ws.send(TextMessage(data=json.dumps(payload))))
                     last=version
-            sock.settimeout(.22)
+            sock.settimeout(.45 if key and last and phase in ("lobby","paused","podium") else .22)
             try:
                 block=sock.recv(512)
             except TimeoutError:
@@ -57,6 +62,7 @@ def serve(engine,request):
                     sock.sendall(ws.send(ev.response()))
                 elif isinstance(ev,Pong) and ping and ev.payload==ping:
                     deadline=time.monotonic()+20
+                    confirmed=True
                     ping=None
                 elif not key and isinstance(ev,TextMessage) and ev.message_finished and re.fullmatch('[a-zA-Z0-9_-]{43}',ev.data):
                     key=ev.data

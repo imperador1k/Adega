@@ -39,6 +39,7 @@ def number(value, low, high):
 
 class Engine:
     def __init__(self, path, clock=time.time, cards=None):
+        self.seen_at={}
         self.lock = threading.RLock()
         self.now = clock
         self.cards = cards or load()
@@ -101,6 +102,7 @@ class Engine:
         check(config['seconds'] in (0,10,15,20,25,30,45,60,90),'Tempo inválido.')
         eligible=[c for c in self.cards if self.accept(c,config)]
         check(eligible,'Sem conteúdos com estes filtros.')
+        self.seen_at.clear()
         self.r=dict(id=secrets.token_hex(12),pin=f'{secrets.randbelow(1000000):06d}',host=host,
                     expires=self.now()+14400,players=[],config=config,round=0,step=0,phase='lobby',end=0)
         self.save()
@@ -121,6 +123,7 @@ class Engine:
         key=secrets.token_urlsafe(32)
         r['players'].append(dict(name=name,avatar=AVATARS[avatar],key=digest(key),score=0,
                                  profile=data.get('profile') is True,team=('Ouro','Cobre')[len(r['players'])%2]))
+        self.seen_at[digest(key)]=self.now()
         self.save()
         return key
 
@@ -131,7 +134,7 @@ class Engine:
             check(phase=='lobby','Só podes retirar jogadores antes da partida.')
             index=number(data.get('index'),0,len(r['players'])-1)
             check(data.get('name')==r['players'][index]['name'],'A lista mudou.')
-            r['players'].pop(index)
+            self.seen_at.pop(r['players'].pop(index)['key'],None)
             for i,player in enumerate(r['players']):
                 player['team']=('Ouro','Cobre')[i%2]
         elif command=='pause':
@@ -356,6 +359,12 @@ class Engine:
         out=dict(room=r['id'],step=r['step'],phase=phase,end=r['end'],now=self.now(),duration=r.get('duration',0),
                  round=r['round'],rounds=r['config']['rounds'],game=game,title=TITLES[game],
                  players=players,teams=r['config']['teams'] or game=='forbidden')
+        if screen:
+            from .guide import guide
+            out['guide']=guide(game)
+            out['received']=len(r.get('answers',{}))
+            for player,private in zip(players,r['players']):
+                player['online']=self.now()-self.seen_at.get(private['key'],float('-inf'))<35
         if screen and phase=='lobby':
             out.update(pin=r['pin'],group=r['config']['group'])
         if i is not None:
