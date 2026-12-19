@@ -134,7 +134,8 @@ internal fun Preferences(model: AdegaViewModel) {
         Notice("Para configurar a rede, termina sessão e abre as opções avançadas.")
     }
     Notice("ADEGA Remote · $version")
-    UpdatePreference()
+    UpdatePreference(user.role=="OWNER")
+    if(user.role=="OWNER") model.partyOwner()?.let{ AcerUpdates(model.lanAddress,it,model.foreground) }
     OutlinedButton(
         onClick = { confirm = true },
         enabled = !state.busy,

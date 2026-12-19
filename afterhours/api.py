@@ -1,5 +1,9 @@
 """Optional transport mounted inside Remote Web, after its existing HTTPS guards."""
 import json
+import socket
+import os
+from pathlib import Path
+import hashlib
 import secrets
 import re
 import threading
@@ -45,6 +49,12 @@ def mount(app,origin,forward,path,address):
     @app.get('/after/')
     @app.get('/after/<file>')
     def after(file='index.html'):
+        if file=='index.html':
+            html=(ROOT/'static'/file).read_text()
+            for asset in ('play.js','party.css'):
+                version=hashlib.sha256((ROOT/'static'/asset).read_bytes()).hexdigest()[:16]
+                html=html.replace('/after/'+asset,'/after/'+asset+'?v='+version)
+            return Response(html,mimetype='text/html')
         return send_from_directory(ROOT/'static',file)
 
     def owner():
@@ -58,6 +68,28 @@ def mount(app,origin,forward,path,address):
         if me.get('role')!='OWNER' or me.get('account_id') is None:
             raise PermissionError
         return digest('owner:'+str(me['account_id']))
+
+    @app.post('/api/party/updates')
+    def updates():
+        if not limit('updates',30):return {},429
+        try:
+            owner()
+        except PermissionError:
+            return {},403
+        data=request.get_json(silent=True)
+        allowed=('check','status','install','defer','beta','stable','manual','download','auto','rollback','fetch')
+        if type(data)!=dict or set(data)-{'action','candidate'} or data.get('action') not in allowed:
+            return {},400
+        if not isinstance(data.get('candidate',''),str) or not re.fullmatch('(?:[a-f0-9]{64})?',data.get('candidate','')):
+            return {},400
+        try:
+            with socket.socket(socket.AF_UNIX) as c:
+                c.settimeout(2)
+                c.connect('/opt/adega-update/runtime/updates.sock')
+                c.sendall(json.dumps(data).encode())
+                return json.loads(c.makefile('rb').readline(32768))
+        except (OSError,ValueError):
+            return {'message':'O atualizador está ocupado ou indisponível.'},503
 
     @app.get('/api/party/catalog')
     def catalog():
@@ -140,6 +172,8 @@ def mount(app,origin,forward,path,address):
                             return panel()
                         cmd=data['command']
                     if cmd=='create':
+                        if Path('/opt/adega-update/runtime/maintenance').exists():
+                            return {'message':'Atualização em curso. Aguarda antes de abrir a sala.'},503
                         e.create(host,data)
                     else:
                         if r and r['host']!=host:

@@ -76,7 +76,9 @@ def create_app(name, port=9445, forward=upstream, party=None, address=None):
             return error("INVALID_ORIGIN",403)
         if request.method == "POST" and request.headers.get("Origin") != origin:
             return error("INVALID_ORIGIN",403)
-        if request.query_string:
+        versioned = (request.method=="GET" and request.path in ("/after/play.js","/after/party.css","/app.js","/style.css")
+                     and re.fullmatch(rb"v=[a-f0-9]{1,16}",request.query_string))
+        if request.query_string and not versioned:
             return error("INVALID_REQUEST",400)
 
     @app.after_request

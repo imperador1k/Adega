@@ -1,0 +1,9 @@
+[Unit]
+Description=ADEGA Update · recuperar transação antes dos serviços
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h/.local/share/adega-update
+ExecStart=/usr/bin/python -B -m update.boot
+NoNewPrivileges=yes
+UMask=0077

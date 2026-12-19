@@ -26,12 +26,36 @@ class Rc8LayoutTest {
             val view=compose.activity.window.decorView
             Bitmap.createBitmap(view.width,view.height,Bitmap.Config.ARGB_8888).also { view.draw(android.graphics.Canvas(it)) }
         }
-        bitmap.compress(Bitmap.CompressFormat.PNG,100,java.io.File(java.io.File("build/review").apply{mkdirs()},"rc8-$name.png").outputStream())
+        bitmap.compress(Bitmap.CompressFormat.PNG,100,java.io.File(java.io.File("build/review").apply{mkdirs()},"rc9-$name.png").outputStream())
     }
 
     @Test @org.robolectric.annotation.Config(qualifiers="w740dp-h360dp-land-xhdpi")
     fun reviewWide() { screens("wide") }
 
+    @Test fun updatesPanel() {
+        val app=ApplicationProvider.getApplicationContext<Application>()
+        val prefs=app.getSharedPreferences("adega_updates",0)
+        prefs.edit().putLong("last-stable",System.currentTimeMillis())
+            .putString("history","Ensaio · estável · Sistema atualizado")
+            .putString("latest-stable","1.0-rc9").commit()
+        val updates=pt.adega.mobile.updates.UpdateViewModel(app)
+        compose.setContent {
+            AdegaTheme {
+                androidx.compose.material3.Surface(color=pt.adega.mobile.ui.theme.Deep) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalUpdates provides updates) {
+                        androidx.compose.foundation.layout.Column {
+                            UpdatePreference(true)
+                            AcerUpdates("","test",false)
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Histórico de atualizações").performClick()
+        compose.onNodeWithText("Atualizações da ADEGA").performClick()
+        capture("updates")
+        prefs.edit().clear().commit()
+    }
     @Test fun review() { screens("") }
     private fun screens(prefix:String) {
         val model = AdegaViewModel(ApplicationProvider.getApplicationContext<Application>())

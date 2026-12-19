@@ -25,8 +25,18 @@ import pt.adega.mobile.updates.*
 internal val LocalUpdates = staticCompositionLocalOf<UpdateViewModel?> { null }
 
 @Composable
-internal fun UpdatePreference() {
+internal fun UpdatePreference(owner:Boolean=false) {
     val model = LocalUpdates.current ?: return
+    var expanded by remember { mutableStateOf(false) }
+    Kicker("Atualizações · "+if(model.beta)"Beta" else "Estável")
+    if(model.last>0) Notice("Última consulta · "+java.text.DateFormat.getDateTimeInstance(3,3).format(java.util.Date(model.last)))
+    if(model.latest.isNotEmpty()) Notice("Versão no canal · "+model.latest)
+    Notice("Compatibilidade · Core API 2 e After Hours 8")
+    if(owner) TextButton({model.switchChannel()},enabled=!model.checking && model.offer==null){
+        Text(if(model.beta)"Mudar para estável" else "Mudar para beta")
+    }
+    TextButton({expanded=!expanded}){Text("Histórico de atualizações")}
+    if(expanded) Notice(model.history.ifBlank{"Ainda sem verificações."})
     OutlinedButton(
         onClick = { model.checkUpdates() },
         enabled = !model.checking,
@@ -66,7 +76,7 @@ internal fun UpdateDialog(model: UpdateViewModel, activity: ComponentActivity) {
         }
     }
     Dialog(onDismissRequest = model::dismiss) {
-        UpdateCard(offer, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, model::dismiss) {
+        UpdateCard(offer, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, model::postpone, model::dismiss) {
             when (offer.stage) {
                 Stage.Offer,
                 Stage.Retry -> model.startDownload()
@@ -97,6 +107,7 @@ internal fun UpdateCard(
     installedName: String,
     installedCode: Int,
     dismiss: () -> Unit,
+    ignore: (() -> Unit)? = null,
     accept: () -> Unit,
 ) {
     val release = offer.release
@@ -134,6 +145,7 @@ internal fun UpdateCard(
             }
             when (offer.stage) {
                 Stage.Offer -> {
+                    Notice("%.1f MiB".format(release.size / 1048576.0))
                     Kicker("Novidades")
                     Text(release.notes, style = AdegaType.bodyMedium, color = Ivory)
                 }
@@ -174,6 +186,8 @@ internal fun UpdateCard(
                     true,
                     accept,
                 )
+            if (offer.stage==Stage.Offer && ignore!=null)
+                TextButton(onClick=ignore){Text("Ignorar esta versão")}
             TextButton(onClick = dismiss, modifier = Modifier.fillMaxWidth()) {
                 Text(if (working) "Cancelar" else "Mais tarde", color = Soft)
             }

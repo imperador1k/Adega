@@ -133,4 +133,4 @@ window.addEventListener('offline',()=>{if(key)info.textContent='Sem rede · volt
 window.addEventListener('online',resume)
 document.addEventListener('visibilitychange',resume)
 window.addEventListener('pageshow',e=>{if(e.persisted)resume()})
-request('catalog').then(c=>{catalog=c;key?recover():join()}).catch(()=>{info.textContent='A sala está indisponível. Confirma a rede.';button('Voltar a tentar',()=>location.reload())})
+request('catalog').then(c=>{if(c.protocol && c.protocol!==8){info.textContent='A versão do jogo mudou.';button('Atualizar a página',()=>location.reload());return}catalog=c;key?recover():join()}).catch(()=>{info.textContent='A sala está indisponível. Confirma a rede.';button('Voltar a tentar',()=>location.reload())})

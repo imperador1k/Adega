@@ -32,9 +32,9 @@ class UpdateCardTest {
         Release(
             BuildConfig.VERSION_CODE,
             BuildConfig.VERSION_NAME,
-            0,
+            8000000,
             "",
-            "O comando mantém-se estável durante a sincronização. Podes agora procurar e instalar atualizações a partir do Perfil.",
+            "Escolhe o canal da aplicação no Perfil e acompanha as atualizações do Acer.",
         )
     private val offer = mutableStateOf(Offer(release))
     private var later = false
@@ -46,7 +46,7 @@ class UpdateCardTest {
                     Modifier.fillMaxSize().background(Deep).padding(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    UpdateCard(offer.value, "1.0-rc1", 2, { later = true }) {
+                    UpdateCard(offer.value, "1.0-rc8", 10, { later = true }) {
                         offer.value = Offer(release, Stage.Download, 54)
                     }
                 }

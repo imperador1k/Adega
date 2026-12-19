@@ -1,0 +1,172 @@
+name: Publish ADEGA Release
+on:
+  workflow_dispatch:
+    inputs:
+      version: {description: 'Versão do lançamento', required: true, type: string}
+      sequence: {description: 'Sequência global crescente', required: true, type: string}
+      channel: {description: Canal, type: choice, options: [development, beta, stable], default: development}
+      app: {description: 'SHA completo de Adega', type: string, required: true}
+      os: {description: 'SHA completo de ADEGA-OS', type: string, required: true}
+      site: {description: 'SHA completo de Adega-Website', type: string, required: true}
+      parts: {description: 'Componentes separados por vírgula', default: 'android,os,core,engine,content,web,site', type: string, required: true}
+      notes: {description: 'Novidades', type: string, required: true}
+      simulate: {description: 'Apenas preparar e testar', type: boolean, default: true}
+      approval: {description: 'Para rascunho privado, escrever RASCUNHO seguido de espaço e sequência', type: string}
+permissions:
+  contents: read
+concurrency:
+  group: adega-candidate
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.actor == github.repository_owner && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PARTS: ${{ inputs.parts }}
+      VERSION: ${{ inputs.version }}
+      SEQUENCE: ${{ inputs.sequence }}
+      NOTES: ${{ inputs.notes }}
+      CHANNEL: ${{ inputs.channel }}
+    steps:
+      - name: Validar parâmetros
+        env:
+          APP: ${{ inputs.app }}
+          OS: ${{ inputs.os }}
+          SITE: ${{ inputs.site }}
+        run: |
+          for sha in "$APP" "$OS" "$SITE"; do [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; done
+          [[ "$VERSION" =~ ^[0-9]+[.][0-9]+([.][0-9]+)?(-[A-Za-z0-9.-]+)?$ ]]
+          [[ "$SEQUENCE" =~ ^[1-9][0-9]{0,14}$ ]]
+          [[ "$PARTS" =~ ^(android|os|core|engine|web|site|content)(,(android|os|core|engine|web|site|content))*$ ]]
+          [[ -n "$NOTES" && ${#NOTES} -le 2000 ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: imperador1k/Adega
+          ref: ${{ inputs.app }}
+          fetch-depth: 0
+          path: app
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: imperador1k/ADEGA-OS
+          ref: ${{ inputs.os }}
+          fetch-depth: 0
+          path: os
+          persist-credentials: false
+          token: ${{ secrets.ADEGA_REPOS_READ }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: imperador1k/Adega-Website
+          ref: ${{ inputs.site }}
+          fetch-depth: 0
+          path: site
+          persist-credentials: false
+          token: ${{ secrets.ADEGA_REPOS_READ }}
+      - name: Registar revisões verificadas
+        env:
+          APP: ${{ inputs.app }}
+          OS: ${{ inputs.os }}
+          SITE: ${{ inputs.site }}
+        run: |
+          test "$(git -C app rev-parse HEAD)" = "$APP"
+          test "$(git -C os rev-parse HEAD)" = "$OS"
+          test "$(git -C site rev-parse HEAD)" = "$SITE"
+          mkdir out
+          printf '%s\n' "$APP" "$OS" "$SITE" "$VERSION" "$CHANNEL" "$SEQUENCE" "$PARTS" "$NOTES" > out/release.txt
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: build-tools;37.0.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Serviços e atualização
+        working-directory: app
+        run: |
+          python3 -m pip install flask==3.1.3 websockets==15.0.1 wsproto==1.3.2 simple-websocket==1.1.0
+          python3 -B -m afterhours.manage validate
+          python3 -B -m unittest discover -s tests
+          python3 -B -m unittest discover -s backend/tests
+          python3 -B -m unittest discover -s tools/deployment-checks
+          if [[ ",$PARTS," =~ ,(engine|content|web|core), ]]; then python3 -B -m afterhours.simulate; fi
+      - name: TV
+        working-directory: os
+        if: contains(inputs.parts, 'os')
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth x11-xserver-utils xfwm4 python3-gi gir1.2-gtk-3.0 wmctrl xdotool dbus-x11 qrencode
+          python3 -I -B scripts/deploy.py source
+          node scripts/test-policy.cjs
+          for size in 1280x720 1366x768 1920x1080; do SIZE="$size" PYTHON=/usr/bin/python3 sh scripts/test-x11.sh; done
+      - name: Website
+        working-directory: site
+        run: |
+          export PATH="$ANDROID_HOME/build-tools/37.0.0:$PATH"
+          python3 -B scripts/verify_release.py
+          npm ci
+          node --test release.test.mjs
+          python3 -B -m unittest discover -s scripts
+          npm run build
+          node scripts/audit-dist.mjs
+          if [[ ",$PARTS," == *,site,* ]]; then tar -C dist -czf ../out/site.tar.gz .; fi
+      - name: Preparar pacote para assinatura local
+        run: |
+          linux=$(tr ',' '\n' <<< "$PARTS" | grep -Ex 'os|core|engine|web|content' | paste -sd, -)
+          if [[ -n "$linux" ]]; then
+            cd app
+            python3 -B -m update.bundle ../os ../site ../out/linux --parts "$linux" --version "$VERSION" --sequence "$SEQUENCE" --notes "$NOTES" --channel "$CHANNEL"
+          fi
+      - name: Android sem segredos
+        if: contains(inputs.parts, 'android')
+        working-directory: app
+        run: |
+          sdkmanager 'platforms;android-37.0'
+          ADEGA_LOOPBACK_PYTHON="$(command -v python3)" bash gradlew --max-workers=2 testDebugUnitTest lintRelease assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk ../out/unsigned.apk
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging ../out/unsigned.apk > ../out/apk-info.txt
+          grep -F "package: name='pt.adega.mobile'" ../out/apk-info.txt
+          grep -F "versionName='$VERSION'" ../out/apk-info.txt
+      - name: Inventário de aprovação
+        working-directory: out
+        run: |
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > ../SHA256SUMS
+          mv ../SHA256SUMS .
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate
+          path: out/
+          retention-days: 3
+          if-no-files-found: error
+  draft:
+    needs: prepare
+    if: "!inputs.simulate && inputs.channel != 'development' && inputs.approval == format('RASCUNHO {0}', inputs.sequence) && github.actor == github.repository_owner"
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate
+          path: candidate
+      - name: Rascunho privado para revisão
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REV: ${{ inputs.app }}
+          TAG: adega-${{ inputs.channel }}-${{ inputs.sequence }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          tar -czf candidate.tar.gz -C candidate .
+          gh release create "$TAG" --draft --target "$REV" --notes "$NOTES" candidate.tar.gz
+          mkdir check
+          gh release download "$TAG" -p candidate.tar.gz -D check
+          cmp candidate.tar.gz check/candidate.tar.gz

@@ -1,0 +1,9 @@
+[Unit]
+Description=ADEGA Update local commands
+[Socket]
+ListenStream=/opt/adega-update/runtime/updates.sock
+SocketMode=0666
+RemoveOnStop=yes
+Backlog=8
+[Install]
+WantedBy=sockets.target

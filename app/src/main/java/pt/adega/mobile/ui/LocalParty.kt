@@ -364,3 +364,55 @@ private fun CreateParty(c:JSONObject,pending:Boolean,create:(JSONObject)->Unit){
         if(step>0) TextButton({step--}){Text("Voltar")}
     }
 }
+
+@Composable
+internal fun AcerUpdates(address:String,owner:String,foreground:Boolean) {
+    var open by remember { mutableStateOf(false) }
+    TextButton({open=!open}){Text("Atualizações da ADEGA")}
+    if(!open)return
+    val transport=remember(address){PartyTransport(address)}
+    var status by remember(owner){mutableStateOf("A consultar o Acer…")}
+    var confirm by remember(owner){mutableStateOf("")}
+    var operation by remember(owner){mutableStateOf("status")}
+    var busy by remember {mutableStateOf(false)}
+    var candidate by remember(owner){mutableStateOf("")}
+    LaunchedEffect(address,owner,foreground,operation){
+        if(!foreground){operation="status";return@LaunchedEffect}
+        val command=if(operation=="refresh") "status" else operation
+        busy=true
+        try {
+            val result=withContext(Dispatchers.IO){
+                transport.request("updates",JSONObject().put("action",command).put("candidate",candidate),"Bearer $owner")
+            }
+            candidate=result.optString("candidate")
+            status=result.optString("summary","Sem informação do Acer.")
+        } catch(e:CancellationException){throw e}
+        catch(e:SecurityException){candidate="";status="É necessária uma sessão de proprietário."}
+        catch(e:Exception){candidate="";status="Sem resposta do atualizador. Confirma a rede e a instalação RC9."}
+        finally{ busy=false }
+        if(command!="status"){delay(600);operation="status";return@LaunchedEffect}
+        delay(7000)
+        operation=if(operation=="refresh") "status" else "refresh"
+    }
+    Notice(status)
+    TextButton({operation="check"},enabled=!busy){Text("Procurar no Acer")}
+    TextButton({operation="fetch"},enabled=!busy){Text("Transferir no Acer")}
+    TextButton({confirm="beta"},enabled=!busy){Text("Canal beta")}
+    TextButton({confirm="stable"},enabled=!busy){Text("Canal estável")}
+    TextButton({confirm="auto"},enabled=!busy){Text("Instalação automática na janela de manutenção")}
+    TextButton({operation="download"},enabled=!busy){Text("Transferir e aguardar confirmação")}
+    TextButton({operation="manual"},enabled=!busy){Text("Apenas verificar")}
+    TextButton({confirm="rollback"},enabled=!busy){Text("Recuperar a versão anterior")}
+    if(confirm.isNotEmpty()){
+        val label=mapOf("beta" to "canal beta","stable" to "canal estável","auto" to "instalação automática","rollback" to "reposição da versão anterior")
+        Primary("Confirmar "+label[confirm],!busy){operation=confirm;confirm=""}
+        TextButton({confirm=""}){Text("Cancelar")}
+    }
+    if(candidate.isNotBlank()){
+        Primary("Autorizar instalação no Acer",!busy){
+            status="A ADEGA está a atualizar. A ligação será recuperada automaticamente."
+            operation="install"
+        }
+        TextButton({operation="defer"},enabled=!busy){Text("Adiar no Acer")}
+    }
+}

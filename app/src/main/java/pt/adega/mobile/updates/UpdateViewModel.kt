@@ -47,6 +47,33 @@ internal class UpdateViewModel(app: Application, private val source: Distributio
 
     private var manualRequest = false
 
+    var beta by mutableStateOf(preferences.getBoolean("beta", false))
+        private set
+    private val channel get() = if (beta) "beta" else "stable"
+    var history by mutableStateOf(preferences.getString("history","").orEmpty())
+        private set
+    var last by mutableStateOf(preferences.getLong("last-$channel", 0))
+        private set
+    var latest by mutableStateOf(preferences.getString("latest-$channel","").orEmpty())
+        private set
+    fun switchChannel() {
+        if (checking || offer != null) return
+        beta = !beta
+        preferences.edit { putBoolean("beta",beta) }
+        last=preferences.getLong("last-$channel",0)
+        latest=preferences.getString("latest-$channel","").orEmpty()
+        checkUpdates()
+    }
+    private fun record(event:String) {
+        val date=java.text.DateFormat.getDateTimeInstance(3,3).format(java.util.Date())
+        history=("$date · $channel · $event\n"+history).lines().take(12).joinToString("\n")
+        preferences.edit { putString("history",history) }
+    }
+    fun postpone() {
+        preferences.edit { remove("notified-$channel") }
+        dismiss()
+    }
+
     init {
         checkUpdates(false)
     }
@@ -62,19 +89,24 @@ internal class UpdateViewModel(app: Application, private val source: Distributio
         message = ""
         viewModelScope.launch {
             try {
+                val selected = channel
                 val now = System.currentTimeMillis()
                 val due =
                     withContext(Dispatchers.IO) {
                         source.clean()
-                        shouldCheck(now, preferences.getLong("last", 0), manual)
+                        shouldCheck(now, preferences.getLong("last-$selected",0), manual)
                     }
                 if (!due && !manualRequest) return@launch
                 val release =
                     withContext(Dispatchers.IO) {
-                        preferences.edit { putLong("last", now) }
-                        source.check()
+                        preferences.edit { putLong("last-$selected", now) }
+                        source.check(beta)
                     }
-                val notified = preferences.getInt("notified", 0)
+                last=now
+                latest=release?.name.orEmpty()
+                preferences.edit { putString("latest-$channel",latest) }
+                record(if(latest.isEmpty()) "Sem publicação" else "Disponível · $latest")
+                val notified = preferences.getInt("notified-$channel", 0)
                 if (
                     release != null &&
                         release.shouldOffer(
@@ -84,7 +116,7 @@ internal class UpdateViewModel(app: Application, private val source: Distributio
                         )
                 ) {
                     offer = Offer(release)
-                    preferences.edit { putInt("notified", maxOf(notified, release.code)) }
+                    preferences.edit { putInt("notified-$channel", maxOf(notified, release.code)) }
                 } else if (manualRequest) {
                     message =
                         if (release == null) "Ainda não há uma versão publicada."
@@ -93,6 +125,7 @@ internal class UpdateViewModel(app: Application, private val source: Distributio
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                record("Falha na consulta")
                 if (manualRequest)
                     message =
                         "Não foi possível verificar as atualizações. Tenta novamente mais tarde."
@@ -128,6 +161,7 @@ internal class UpdateViewModel(app: Application, private val source: Distributio
                                 }
                             }
                         }
+                    record("Validada · "+current.release.name)
                     offer = Offer(current.release, Stage.Ready)
                 } catch (e: CancellationException) {
                     throw e

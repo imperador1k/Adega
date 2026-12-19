@@ -51,8 +51,8 @@ internal class Distribution(
         }
     }
 
-    fun check(): Release? =
-        get("/version.json", 12) { body ->
+    fun check(beta: Boolean = false): Release? =
+        get(if (beta) "/beta/version.json" else "/version.json", 12) { body ->
             require(body.contentLength() <= MAX_MANIFEST)
             val source = body.source()
             require(!source.request(MAX_MANIFEST + 1))
@@ -65,6 +65,7 @@ internal class Distribution(
 
     fun download(release: Release, progress: (Int) -> Unit): File {
         folder.mkdirs()
+        if (folder.usableSpace < release.size * 2 + 16777216L) throw java.io.IOException("Espaço insuficiente")
         val file = File.createTempFile("adega-", ".apk", folder)
         try {
             get(release.path, 300) { body ->
@@ -106,6 +107,7 @@ internal class Distribution(
                     .map { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).hex() }
                     .toSet()
             val info = applicationInfo ?: throw InvalidPackage()
+            verify(info.minSdkVersion <= Build.VERSION.SDK_INT)
             return ApkIdentity(
                 packageName,
                 PackageInfoCompat.getLongVersionCode(this),

@@ -1,0 +1,69 @@
+name: Sign ADEGA Android
+on:
+  workflow_dispatch:
+    inputs:
+      run: {type: string, required: true, description: 'Execução da preparação aprovada'}
+      digest: {type: string, required: true, description: 'SHA-256 do APK sem assinatura revisto'}
+      approval: {type: string, required: true, description: 'Escrever ASSINAR seguido de espaço e SHA-256'}
+permissions:
+  actions: read
+  contents: read
+jobs:
+  sign:
+    if: github.event.repository.private && github.actor == github.repository_owner && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.ADEGA_ENABLE_SIGNING == 'yes' && inputs.approval == format('ASSINAR {0}', inputs.digest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: adega-android-signing
+    steps:
+      - name: Validar proveniência do candidato
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+          HASH: ${{ inputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ && "$HASH" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -e --arg owner "$GITHUB_REPOSITORY_OWNER" --arg rev "$GITHUB_SHA" '.path==".github/workflows/publish.yml" and .actor.login==$owner and .head_sha==$rev and .event=="workflow_dispatch" and .conclusion=="success"'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate
+          path: candidate
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - name: Validar antes de disponibilizar segredos
+        env:
+          HASH: ${{ inputs.digest }}
+        run: |
+          set -euo pipefail
+          echo "$HASH  candidate/unsigned.apk" | sha256sum -c
+          sed -n '5p' candidate/release.txt | grep -Ex 'beta|stable'
+          sdkmanager 'build-tools;36.0.0'
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging candidate/unsigned.apk > "$RUNNER_TEMP/info"
+          grep -F "package: name='pt.adega.mobile'" "$RUNNER_TEMP/info"
+          if grep -F application-debuggable "$RUNNER_TEMP/info"; then exit 1; fi
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 4 candidate/unsigned.apk "$RUNNER_TEMP/aligned.apk"
+      - name: Assinar em executor isolado sem checkout
+        env:
+          MATERIAL: ${{ secrets.ADEGA_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.ADEGA_STORE_PASS }}
+          KEY_PASS: ${{ secrets.ADEGA_KEY_PASS }}
+          ALIAS_NAME: ${{ secrets.ADEGA_ALIAS }}
+          CERT: ${{ vars.ADEGA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/adega.XXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s' "$MATERIAL" | base64 --decode > "$key"
+          unset MATERIAL
+          tool="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$tool" sign --ks "$key" --ks-key-alias "$ALIAS_NAME" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out signed.apk "$RUNNER_TEMP/aligned.apk"
+          unset STORE_PASS KEY_PASS
+          [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
+          "$tool" verify --verbose --print-certs signed.apk | grep -Fx "Signer #1 certificate SHA-256 digest: $CERT"
+          sha256sum signed.apk >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: private-android-review
+          path: signed.apk
+          retention-days: 1
