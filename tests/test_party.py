@@ -32,7 +32,7 @@ class Party(unittest.TestCase):
         self.assertEqual(set(guides(load())),set(TITLES))
         self.start()
         self.assertTrue(self.e.view(screen=True)['players'][0]['online'])
-        self.send(0,0)
+        self.send(0,self.e.r['card']['answer'])
         self.assertEqual(self.e.view(screen=True)['received'],1)
         self.assertNotIn('received',self.e.view(1))
         self.assertNotIn('online',self.e.view(1)['players'][0])
