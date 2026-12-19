@@ -38,7 +38,10 @@ function Get-AdegaApk([string]$File,[switch]$Signed) {
     if ($Signed) {
         $report=& "$Bt/apksigner.bat" verify --verbose --print-certs $File
         Assert-AdegaExit
-        if (!($report -match '^Number of signers: 1$') -or !($report -match "^Signer #1 certificate SHA-256 digest: $Pin$") -or !($report -match '^Verified using v[23].*: true$')) {throw 'Assinatura recusada'}
+        $digests=@($report | ForEach-Object {
+            if ($_ -match '^(?:V[23](?:\.\d+)? Signer:|Signer #\d+) certificate SHA-256 digest: ([0-9a-f]{64})$') {$Matches[1]}
+        } | Sort-Object -Unique)
+        if (!($report -match '^Number of signers: 1$') -or $digests.Count -ne 1 -or $digests[0] -ne $Pin -or !($report -match '^Verified using v[23].*: true$')) {throw 'Assinatura recusada'}
     }
     return @{code=$id;name=$label}
 }

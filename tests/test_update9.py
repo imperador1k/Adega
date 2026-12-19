@@ -4,6 +4,7 @@ from unittest.mock import patch
 from update import bundle as b,client,transaction as t,sign,boot,setup
 
 class Hooks:
+    def in_use(self):return set()
     def safe(self):pass
     def validate(self,path):pass
     def activate(self,parts):pass
@@ -32,7 +33,7 @@ class Lab(unittest.TestCase):
     def release(self,seq,parts=b.PARTS):
         tmp=self.root/str(seq)
         now=int(time.time())
-        items={k:v+b' ' for k,v in self.items.items()}
+        items={k:v if k.endswith('.sql') else v+b' ' for k,v in self.items.items()}
         m=b.package(items.items(),tmp,parts,version='1.0-rc'+str(seq),sequence=seq,notes='Ensaio',
                     created=now,expires=now+300,channel='stable',commits=dict.fromkeys(('Adega','ADEGA-OS','Adega-Website'),'a'*40))
         self.env=sign.sign(tmp,self.key,self.pub,b.sha(b.encode(m)),self.server,'stable')
@@ -96,6 +97,23 @@ class Lab(unittest.TestCase):
         path.symlink_to(self.pub)
         with self.assertRaisesRegex(ValueError,'PERMISSIONS'):self.apply()
 
+    def test_preserve_unknown_and_schema(self):
+        unknown=self.cache/'release-owner'
+        unknown.mkdir()
+        (unknown/'keep').write_bytes(b'owner')
+        self.apply()
+        self.assertEqual((unknown/'keep').read_bytes(),b'owner')
+        self.items['core/backend/migrations/001_initial.sql']=b'-- unexpected'
+        self.release(10)
+        with self.assertRaisesRegex(ValueError,'SCHEMA'):self.apply()
+
+    def test_loaded_tree(self):
+        self.h.in_use=lambda:{'release-initial'}
+        for i in range(10,13):
+            self.release(i,['content'])
+            self.apply()
+        self.assertTrue((self.cache/'release-initial/tv/launcher.py').is_file())
+
     def test_partial(self):
         self.release(10,['web'])
         self.apply()
@@ -146,7 +164,7 @@ class Lab(unittest.TestCase):
         print('LAB',len(items),self.file.stat().st_size,len(self.env),verify-start,end-verify,clock()-end,resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
         clean=self.root/'fresh'
         clean.mkdir()
-        with patch.object(setup,'CODE',self.root/'code'),patch.object(setup,'UNITS',self.root/'units'),patch.object(setup.Machine,'validate'):
+        with patch.object(setup,'CODE',self.root/'code'),patch.object(setup,'UNITS',self.root/'units'),patch('update.agent.VENV',__import__('sys').executable):
             for i in range(2):setup.install(clean,osroot,self.pub,b.sha(self.pub.read_bytes()),'https://localhost')
 
 class Control(unittest.TestCase):

@@ -60,7 +60,11 @@ jobs:
           "$tool" sign --ks "$key" --ks-key-alias "$ALIAS_NAME" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out signed.apk "$RUNNER_TEMP/aligned.apk"
           unset STORE_PASS KEY_PASS
           [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
-          "$tool" verify --verbose --print-certs signed.apk | grep -Fx "Signer #1 certificate SHA-256 digest: $CERT"
+          report=$("$tool" verify --verbose --print-certs signed.apk)
+          grep -Fx 'Number of signers: 1' <<< "$report"
+          grep -Eq '^Verified using v[23].*: true$' <<< "$report"
+          [[ "$CERT" =~ ^[0-9a-f]{64}$ ]]
+          test "$(awk '/certificate SHA-256 digest:/ {print $NF}' <<< "$report" | sort -u)" = "$CERT"
           sha256sum signed.apk >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

@@ -3,7 +3,7 @@ param([switch]$BuildOnly,[switch]$SignOnly,[switch]$VerifyOnly,[switch]$Install,
       [string]$OutputDirectory="$HOME/Adega-Releases",[string]$Store='C:\ADEGA-Keys\adega-release',
       [string]$AliasName,[string]$Apk,[string]$Serial)
 . "$PSScriptRoot/Common.ps1"
-if (([int]$BuildOnly+[int]$SignOnly+[int]$VerifyOnly) -gt 1 -or ($Install -and $BuildOnly)) {throw 'Opções incompatíveis'}
+if (([int][bool]$BuildOnly+[int][bool]$SignOnly+[int][bool]$VerifyOnly) -gt 1 -or ($Install -and $BuildOnly)) {throw 'Opções incompatíveis'}
 Test-AdegaSource
 $rev=git -C $Root rev-parse HEAD
 Assert-AdegaExit

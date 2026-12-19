@@ -17,7 +17,7 @@ def encode(data):
 def name(path):
     require(type(path)==str and len(path)<=180 and all(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*',p) for p in path.split('/')),'PATH')
     require(path.endswith(('.py','.json','.html','.css','.js','.svg','.ttf','.jpg','.txt','.woff2','.webp','.png','.webmanifest','.sql')),'EXT')
-    if path.startswith(('tv/adega_ui/','tv/kiosk_remote.py','tv/launcher.py')): return 'os'
+    if path.startswith('tv/adega_ui/') or path in ('tv/kiosk_remote.py','tv/launcher.py'): return 'os'
     if path=='core/backend/migrations/001_initial.sql':return 'core'
     if path.startswith('core/backend/core_v2/') and path.endswith('.py'): return 'core'
     if path.startswith('server/afterhours/packs/') and path.endswith('.json'): return 'content'
@@ -35,6 +35,8 @@ def sources(app,osroot):
         else:
             paths=['deployment/'+f+'.py' for f in ('web_autonomous','web_remote','autonomous')]
             paths+=[p.relative_to(root).as_posix() for d in ('afterhours','web_remote') for p in (root/d).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.name!='simulate.py']
+        tracked=set(subprocess.check_output(['git','-C',root,'ls-files','-z']).decode().split('\0'))
+        require(set(paths)<=tracked,'UNTRACKED')
         for f in sorted(paths):
             path=root/f
             require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root.resolve()))

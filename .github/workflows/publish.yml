@@ -119,7 +119,7 @@ jobs:
           if [[ ",$PARTS," == *,site,* ]]; then tar -C dist -czf ../out/site.tar.gz .; fi
       - name: Preparar pacote para assinatura local
         run: |
-          linux=$(tr ',' '\n' <<< "$PARTS" | grep -Ex 'os|core|engine|web|content' | paste -sd, -)
+          linux=$(tr ',' '\n' <<< "$PARTS" | awk '/^(os|core|engine|web|content)$/' | paste -sd, -)
           if [[ -n "$linux" ]]; then
             cd app
             python3 -B -m update.bundle ../os ../site ../out/linux --parts "$linux" --version "$VERSION" --sequence "$SEQUENCE" --notes "$NOTES" --channel "$CHANNEL"

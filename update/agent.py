@@ -1,5 +1,5 @@
 """Runs as the maintenance user. Socket activation only, no network listener."""
-import contextlib,datetime,http.client,json,os,pwd,re,shutil,socket,ssl,struct,subprocess,sys,time
+import threading,contextlib,datetime,http.client,json,os,pwd,re,shutil,socket,ssl,struct,subprocess,sys,time
 from pathlib import Path
 from .bundle import require, encode
 from .transaction import Store,atomic,backup
@@ -41,6 +41,19 @@ class Machine:
         require(g['safe'] and (not self.auto or g['idle']),'BUSY')
         require(json.loads(web('/api/party/screen'))['phase']=='idle','BUSY')
         require(any(p.read_text().strip()=='1' for p in Path('/sys/class/power_supply').glob('*/online') if (p.parent/'type').read_text().strip()=='Mains'),'BUSY')
+    def in_use(self):
+        # A partial update does not restart the unchanged GTK, Web or Core.
+        # Keep their loaded trees until those processes have moved on.
+        keep={tv()['version']}
+        for unit in (CORE,WEB):
+            pid=int(subprocess.check_output(['systemctl','--user','show',unit,'-p','MainPID','--value'],timeout=4))
+            require(pid>1,'BUSY')
+            proc=Path('/proc')/str(pid)
+            for task in [proc,*[Path('/proc')/child for child in (proc/'task'/str(pid)/'children').read_text().split()]]:
+                path=(task/'cwd').resolve(strict=True)
+                if path.is_relative_to(ROOT):keep.add(path.relative_to(ROOT).parts[0])
+        return keep
+
     def validate(self,dest):
         for f in dest.rglob('*.py'):compile(f.read_bytes(),str(f),'exec')
         require((dest/'tv/launcher.py').is_file() and (dest/'core/backend/core_v2/kiosk_server.py').is_file())
@@ -136,10 +149,13 @@ def main():
         run('timer')
         return
     with socket.socket(fileno=3) as listener:
+        worker=None
         listener.settimeout(12)
         while True:
             try:conn,_=listener.accept()
-            except TimeoutError:return
+            except TimeoutError:
+                if worker and worker.is_alive():continue
+                return
             with conn:
                 conn.settimeout(1)
                 try:
@@ -149,6 +165,11 @@ def main():
                     op=data['action']
                     owner=uid==os.getuid()
                     require(op in ('status','check','fetch','defer','install') or owner and op in ('beta','stable','auto','manual','download','rollback'))
+                    if op!="status" and worker and worker.is_alive():
+                        conn.sendall(encode(dict(report(store.read()),summary="Operação em curso. Aguarda antes de repetir."))+b"\n")
+                        continue
                     conn.sendall(encode(report(store.read()))+b'\n')
                 except Exception:continue
-            if op!='status':run(op,data.get('candidate',''),owner)
+            if op!="status":
+                worker=threading.Thread(target=run,args=(op,data.get("candidate",""),owner))
+                worker.start()

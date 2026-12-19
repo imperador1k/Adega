@@ -152,11 +152,24 @@ class Store:
         old=self.root/s['active']
         slot='release-'+str(m['sequence'])+'-'+m['sha256'][:16]
         dest=self.root/slot
-        for stale in list(self.root.glob('release-*')):
-            if stale.name not in (s['active'],s['previous']):
-                protected(stale)
-                shutil.rmtree(stale)
-                s['slots'].pop(stale.name,None)
+        schema='core/backend/migrations/001_initial.sql'
+        if 'core' in m['parts']:
+            require(m['files'].get(schema)==s['slots'][s['active']]['files'].get(schema),'SCHEMA')
+        keep=hooks.in_use()
+        for key in list(s['slots']):
+            if key not in keep and key not in (s['active'],s['previous']):
+                stale=self.root/key
+                if stale.exists():
+                    self.verify(s,key)
+                    shutil.rmtree(stale)
+                del s['slots'][key]
+        # Only clean our own interrupted staging directory.
+        if dest.exists():
+            require(s.get('staging')==slot,'COLLISION')
+            protected(dest)
+            shutil.rmtree(dest)
+        s['staging']=slot
+        self.save(s)
         dest.mkdir(mode=0o700)
         unpack(file,m,dest)
         previous=s['slots'][s['active']]
@@ -177,5 +190,6 @@ class Store:
         syncdir(dest)
         versions={**previous['versions'],**dict.fromkeys(m['parts'],m['version'])}
         s['slots'][slot]=dict(files=files,versions=versions,commits=m['commits'])
+        s.pop('staging')
         s['high']=m['sequence']
         self.switch(s,slot,m['parts'],hooks,m['size'])
