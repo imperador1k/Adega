@@ -15,7 +15,7 @@ HOST='adega-connect.duckdns.org'
 WEB='adega-remote-web'
 CORE='adega-kiosk-core'
 VENV=HOME/'adega-pilot-v06/.venv/bin/python'
-TEXT={'READY':'Configurado','CHECK':'A procurar atualizações','CURRENT':'Sistema atualizado','DOWNLOAD':'A transferir','STAGED':'Pronto para instalar','OFFER':'Atualização disponível','DEFER':'Atualização adiada','BUSY':'A aguardar o fim da utilização ou alimentação segura','SWITCH':'A instalar e validar','OK':'Atualização concluída','RECOVERED':'Recuperação automática','REPAIR':'Verificar serviços após recuperação','SPACE':'Espaço insuficiente','SIGNATURE':'Assinatura inválida','REPLAY':'Versão antiga rejeitada','OFFLINE':'Sem ligação à distribuição','ERROR':'Falha de validação','HELD':'Versão retida após recuperação','TLS':'Certificado recusado','HASH':'Ficheiro danificado','INCOMPATIBLE':'Pacote incompatível'}
+TEXT={'EMPTY':'Ainda não há uma publicação neste canal','READY':'Configurado','CHECK':'A procurar atualizações','CURRENT':'Sistema atualizado','DOWNLOAD':'A transferir','STAGED':'Pronto para instalar','OFFER':'Atualização disponível','DEFER':'Atualização adiada','BUSY':'A aguardar o fim da utilização ou alimentação segura','SWITCH':'A instalar e validar','OK':'Atualização concluída','RECOVERED':'Recuperação automática','REPAIR':'Verificar serviços após recuperação','SPACE':'Espaço insuficiente','SIGNATURE':'Assinatura inválida','REPLAY':'Versão antiga rejeitada','OFFLINE':'Sem ligação à distribuição','ERROR':'Falha de validação','HELD':'Versão retida após recuperação','TLS':'Certificado recusado','HASH':'Ficheiro danificado','INCOMPATIBLE':'Pacote incompatível'}
 def web(path):
     with socket.create_connection((lan_address(),9445),timeout=3) as raw,ssl.create_default_context().wrap_socket(raw,server_hostname=HOST) as tls:
         tls.sendall(f'GET {path} HTTP/1.1\r\nHost: {HOST}:9445\r\nConnection: close\r\n\r\n'.encode())
@@ -77,11 +77,12 @@ class Machine:
 
 def report(s):
     v=s['slots'][s['active']]['versions']
-    text=TEXT.get(s['status'],'A verificar')+' · '+s['channel']+' · '+s['mode']
+    text=TEXT.get(s['status'],'A verificar')+' · '+('Estável' if s['channel']=='stable' else 'Beta')+' · '+{'download':'Transferir','auto':'Automático','check':'Apenas verificar'}[s['mode']]
     text+='\n'+'   '.join(k+' '+value for k,value in v.items())
-    if s.get('candidate'):text+='\n'+s['offered']+' · '+s['notes'][:480]
+    if s.get('candidate') and s['status'] in ('OFFER','DOWNLOAD','STAGED','BUSY','DEFER'):text+='\n'+s['offered']+' · '+s['notes'][:480]
     for event in s['history'][:3]:
-        text+='\n'+time.strftime('%d/%m %H:%M',time.localtime(event['finished']))+' · '+event['result']
+        text+='\n'+time.strftime('%d/%m %H:%M',time.localtime(event['finished']))+' · '+TEXT.get(event['result'],'Verificar')
+    text+='\nLivre · %.1f GiB'%(shutil.disk_usage(ROOT).free/1073741824)
     return dict(summary=text,candidate=s.get('candidate','') if s['status'] in ('STAGED','DEFER','BUSY') else '',
         status=s['status'],last=s['last'],next=s['next'],free=shutil.disk_usage(ROOT).free,size=s.get('size',0),history=s['history'][:3])
 
@@ -103,6 +104,8 @@ def operation(store,action,candidate='',owner=False):
             else:s['mode']='check' if action=='manual' else action
             store.save(s)
             return
+        if action in ('install','defer'):
+            require(s['status'] in ('STAGED','DEFER','BUSY') and candidate and candidate==s.get('candidate'),'STALE')
         if action=='defer':
             s.update(status='DEFER',defer=int(time.time())+86400)
             store.save(s)
@@ -135,15 +138,21 @@ def main():
     require(os.getuid()==pwd.getpwnam('imperador1k').pw_uid!=0)
     os.umask(0o077)
     store=Store(ROOT)
-    with store.lock():
-        if 'pending' in store.read():store.recover(Machine())
-        (ROOT/'maintenance').unlink(missing_ok=True)
+    try:
+        with store.lock():
+            if 'pending' in store.read():store.recover(Machine())
+            (ROOT/'maintenance').unlink(missing_ok=True)
+    except BlockingIOError:
+        pass
     def run(action,candidate='',owner=False):
         try:operation(store,action,candidate,owner)
         except Exception as e:
             code='TLS' if isinstance(e,ssl.SSLError) else 'OFFLINE' if isinstance(e,OSError) else str(e) if str(e) in TEXT else 'ERROR'
             print(code,flush=True)
-            if not isinstance(e,BlockingIOError):failure(store,code)
+            if not isinstance(e,BlockingIOError):
+                with contextlib.suppress(BlockingIOError),store.lock():
+                    failure(store,code)
+    require(sys.argv[1:] in ([],['recover'],['timer']),'ARGUMENT')
     if sys.argv[1:] == ['recover']:return
     if sys.argv[1:] == ['timer']:
         run('timer')
@@ -162,6 +171,8 @@ def main():
                     uid=struct.unpack('3i',conn.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))[1]
                     require(uid in (os.getuid(),pwd.getpwnam('adega-kiosk').pw_uid))
                     data=json.loads(conn.recv(512))
+                    require(isinstance(data,dict) and set(data)<={'action','candidate'})
+                    require(re.fullmatch('(?:[0-9a-f]{64})?',data.get('candidate','')))
                     op=data['action']
                     owner=uid==os.getuid()
                     require(op in ('status','check','fetch','defer','install') or owner and op in ('beta','stable','auto','manual','download','rollback'))
@@ -173,3 +184,6 @@ def main():
             if op!="status":
                 worker=threading.Thread(target=run,args=(op,data.get("candidate",""),owner))
                 worker.start()
+
+if __name__ == '__main__':
+    main()

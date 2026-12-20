@@ -13,8 +13,8 @@ android {
         applicationId = "pt.adega.mobile"
         minSdk = 26
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.0-rc9"
+        versionCode = 12
+        versionName = "1.0-rc9.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -22,6 +22,7 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 
     buildTypes {
+        debug { applicationIdSuffix = ".debug" }
         release {
             optimization {
                 // Hotfix: evitar otimização parcial R8 incompatível com o acesso entre Kotlin e OkHttp.

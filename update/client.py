@@ -11,7 +11,11 @@ def fetch(url,limit,context=None):
     try:
         conn.request('GET',target.path,headers={'Accept-Encoding':'identity','Cache-Control':'no-cache'})
         response=conn.getresponse()
+        if response.status==404 and target.path.endswith('/manifest.json'):
+            raise ValueError('EMPTY')
         require(response.status==200 and response.getheader('Content-Encoding','identity')=='identity','HTTP')
+        mime='application/json' if target.path.endswith('.json') else 'application/zip'
+        require(response.headers.get_content_type()==mime,'MIME')
         length=int(response.getheader('Content-Length','-1'))
         require(0<length<=limit,'SIZE')
         data=response.read(length+1)
@@ -27,7 +31,13 @@ def check(store,config,pub,manual=False,download=False):
     cache=store.root/'candidate'
     channel=s['channel']
     origin=config['origin'].rstrip('/')+'/'+channel+'/'
-    env=fetch(origin+'manifest.json',160000)
+    try:
+        env=fetch(origin+'manifest.json',160000)
+    except ValueError as exc:
+        if str(exc)!='EMPTY':raise
+        s.update(last=now,next=now+21600,status='EMPTY',candidate='',size=0)
+        store.save(s)
+        return
     m=authenticate(env,pub,channel)
     sequence=m['sequence']
     seen=s.get('seen',{})

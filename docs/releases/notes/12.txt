@@ -1,0 +1,1 @@
+Separação da edição de desenvolvimento e da aplicação oficial. Melhorias de fiabilidade nas atualizações da ADEGA.

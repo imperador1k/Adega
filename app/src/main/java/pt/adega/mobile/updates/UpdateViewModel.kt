@@ -27,9 +27,9 @@ internal data class Offer(
     val error: String = "",
 )
 
-internal class UpdateViewModel(app: Application, private val source: Distribution) :
+internal class UpdateViewModel(app: Application, private val source: Distribution, private val dev: Boolean = false) :
     AndroidViewModel(app) {
-    constructor(app: Application) : this(app, Distribution(app))
+    constructor(app: Application) : this(app, Distribution(app), BuildConfig.DEBUG)
 
     private val preferences by lazy {
         app.getSharedPreferences("adega_updates", Context.MODE_PRIVATE)
@@ -79,6 +79,7 @@ internal class UpdateViewModel(app: Application, private val source: Distributio
     }
 
     fun checkUpdates(manual: Boolean = true) {
+        if (dev) { message = "Edição DEV · instala versões de desenvolvimento por USB."; return }
         if (offer != null) return
         if (checking) {
             manualRequest = manualRequest || manual
