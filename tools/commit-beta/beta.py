@@ -59,10 +59,46 @@ def version(site, name):
     return max(numbers) + 1
 
 
+WEB = ("web_remote/", "afterhours/static/")
+
+
+def web_items(src):
+    from update import bundle
+
+    files = git(src, "ls-files", "--", *WEB).splitlines()
+    require({"web_remote/index.html", "afterhours/static/index.html"} <= set(files),
+            "Faltam páginas de entrada")
+    for path in files:
+        file = src / path
+        require(bundle.name("server/" + path) == "web" and file.resolve() == file
+                and file.is_file() and file.suffix in {".js", ".css", ".html", ".svg",
+                ".webmanifest", ".png", ".webp", ".woff2", ".jpg", ".ttf", ".json"},
+                "Recurso web inválido")
+        if file.suffix == ".js":
+            run(src, "node", "--check", str(file))
+        yield "server/" + path, file.read_bytes()
+
+
+def carry(site, temp, part, commits):
+    from update import bundle
+
+    feed = site / "public/updates/beta"
+    old = bundle.authenticate((feed / "manifest.json").read_bytes(),
+                              site / "release-public.pem", "beta")
+    require(set(old["parts"]) <= {"os", "web"}, "Rever pacote de sistema completo")
+    if part not in old["parts"]:
+        return []
+    folder = temp / "previous"
+    bundle.unpack(feed / (old["sha256"] + ".zip"), old, folder)
+    source = OS if part == "os" else APP
+    commits[source] = old["commits"][source]
+    return [(k, (folder / k).read_bytes()) for k in old["files"] if bundle.name(k) == part]
+
+
 def relevant(name, files):
     if name == APP:
         return any(
-            f.startswith(("app/", "gradle/")) or f.endswith(".kts") for f in files
+            f.startswith(("app/", "gradle/", *WEB)) or f.endswith(".kts") for f in files
         )
     return any(
         f.startswith("adega_ui/") or f in ("launcher.py", "kiosk_remote.py")
@@ -123,7 +159,7 @@ def prepare(src, name, n, notes):
     return n
 
 
-def wait_ci(name, branch, rev, limit=2400):
+def wait_ci(name, branch, rev, limit=2400, workflow=None):
     until = time.monotonic() + limit
     while time.monotonic() < until:
         rows = json.loads(
@@ -135,7 +171,7 @@ def wait_ci(name, branch, rev, limit=2400):
                 "-R",
                 "imperador1k/" + name,
                 "--workflow",
-                WORKFLOW[name],
+                workflow or WORKFLOW[name],
                 "--branch",
                 branch,
                 "--commit",
@@ -192,6 +228,12 @@ def validate_site(site, base):
     run(site, "node", "scripts/audit-dist.mjs")
 
 
+def reserve(ledger, n):
+    pending = ledger.with_suffix(".next")
+    pending.write_text(str(n))
+    pending.replace(ledger)
+
+
 def process(config, name, rev, temp):
     root = Path(config["root"])
     local = root / name
@@ -230,16 +272,26 @@ def process(config, name, rev, temp):
     floor = max(
         version(site, name), int(ledger.read_text()) + 1 if ledger.exists() else 1
     )
-    n = prepare(src, name, floor, notes)
-    pending = ledger.with_suffix(".next")
-    pending.write_text(str(n))
-    pending.replace(ledger)
+    changes = git(local, "diff", "--name-only", rev + "^", rev).splitlines()
+    web = name == APP and any(f.startswith(WEB) for f in changes)
+    android = name == APP and relevant(APP, [f for f in changes if not f.startswith(WEB)])
+    if name == OS or android:
+        n = prepare(src, name, floor, notes)
+        reserve(ledger, n)
+    if web:
+        counter = Path(config["state"]) / (OS + ".counter")
+        sequence = max(version(site, OS), int(counter.read_text()) + 1 if counter.exists() else 1)
+        reserve(counter, sequence)
     build = git(src, "rev-parse", "HEAD")
     branch = "ci/beta-" + rev[:16] + "-" + build[:10]
     push(src, name, build, branch)
-    wait_ci(name, branch, build)
+    if web:
+        wait_ci(name, branch, build, workflow="services.yml")
+    if name == OS or android:
+        wait_ci(name, branch, build)
     current(local, rev)
-    if name == APP:
+    paths = []
+    if android:
         run(
             src,
             str(src / "gradlew.bat"),
@@ -272,20 +324,26 @@ def process(config, name, rev, temp):
             "Versão divergente",
         )
         paths = ["public/beta/version.json", "public" + meta["path"]]
-    else:
+    if name == OS or web:
         from update import bundle
 
         now = int(time.time())
         commits = {OS: build, SITE: base, APP: config["manager"]}
         folder = temp / "bundle"
-        items = [
-            ("tv/" + k, (src / k).read_bytes())
-            for k in load(src / "scripts/release.json")
-        ]
+        if web:
+            n = sequence
+            commits = {APP: build, SITE: base}
+            items = list(web_items(src))
+            items += carry(site, temp, "os", commits)
+            require(OS in commits, "Falta a base da televisão")
+        else:
+            items = [("tv/" + k, (src / k).read_bytes())
+                     for k in load(src / "scripts/release.json")]
+            items += carry(site, temp, "web", commits)
         m = bundle.package(
             items,
             folder,
-            ["os"],
+            sorted({bundle.name(k) for k, _ in items}),
             version=f"1.0-beta.{n}",
             channel="beta",
             commits=commits,
@@ -309,7 +367,7 @@ def process(config, name, rev, temp):
         require(not (feed / file).exists(), "Pacote já distribuído")
         (folder / file).replace(feed / file)
         (feed / "manifest.json").write_bytes(env)
-        paths = ["public/updates/beta/" + x for x in ("manifest.json", file)]
+        paths += ["public/updates/beta/" + x for x in ("manifest.json", file)]
     git(site, "add", "-f", "--", *paths)
     git(site, "commit", "-m", f"Beta {name} {n} · {rev}")
     release = git(site, "rev-parse", "HEAD")

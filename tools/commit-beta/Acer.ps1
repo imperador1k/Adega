@@ -33,4 +33,5 @@ if ($Automatic) {
     $autoCommand="printf '%s' '$data' | base64 -d | python -IB -"
 }
 $cmd=$cmd.Replace('__AUTO__',$autoCommand).Replace('__SCRIPT__',$payload).Replace('__HASH__',$sha).Replace("`r",'')
-ssh "imperador1k@$Acer" $cmd
+# Avoid the Windows SSH command-line length limit. Password input uses the TTY.
+($cmd + "`n# end") | ssh "imperador1k@$Acer" 'bash -s'

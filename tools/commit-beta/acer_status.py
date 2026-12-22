@@ -57,14 +57,17 @@ if __name__ == '__main__':
         raise SystemExit('Usa a conta de manutenção.')
     s = configure()
     version = s['slots'][s['active']]['versions']['os']
+    print('Componentes:', s['slots'][s['active']]['versions'])
     print(f"OS {version} · {s['channel']} · {s['mode']} · {s['status']} · sequência instalada {s['high']}")
     if s['status'] == 'STAGED':
         print('Preparada para instalar:', s.get('offered'))
     print('Dispositivos js:', len(list(Path('/dev/input').glob('js[0-9]*'))))
     try:
-        print('PCSX2:', subprocess.check_output(
-            ['flatpak', 'info', '--system', '--show-version', 'net.pcsx2.PCSX2'],
-            text=True, timeout=6, stderr=subprocess.DEVNULL).strip())
+        rows = subprocess.check_output(
+            ['flatpak', 'list', '--system', '--app', '--columns=application,version'],
+            text=True, timeout=6, stderr=subprocess.DEVNULL).splitlines()
+        found = [line for line in rows if line.split()[:1] == ['net.pcsx2.PCSX2']]
+        print('PCSX2:', found or 'Ausente da lista Flatpak do sistema')
     except (OSError, subprocess.SubprocessError):
         print('Não foi possível confirmar o PCSX2 do sistema.')
     if s['high'] < 2 and s['status'] != 'STAGED':

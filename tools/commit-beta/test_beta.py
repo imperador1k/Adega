@@ -61,7 +61,7 @@ class BetaTest(unittest.TestCase):
         def remote(name):
             return str(root / (name + ".git"))
 
-        for name in (b.OS, b.SITE):
+        for name in (b.OS, b.SITE, b.APP):
             b.git(root, "init", "--bare", "--initial-branch=main", remote(name))
         b.git(root, "clone", "-q", str(workspace / b.OS), str(src))
         b.git(src, "switch", "-c", b.BRANCH)
@@ -76,6 +76,15 @@ class BetaTest(unittest.TestCase):
         checkout = root / "fixture"
         b.git(root, "clone", "-q", str(site), str(checkout))
         (checkout / "release-public.pem").write_bytes(pub.read_bytes())
+        import base64
+        mfile = checkout / "public/updates/beta/manifest.json"
+        envelope = b.load(mfile)
+        raw = root / "raw"
+        raw.write_bytes(base64.b64decode(envelope["manifest"]))
+        sig = root / "sig"
+        b.run(root, "openssl", "pkeyutl", "-sign", "-inkey", key, "-rawin", "-in", raw, "-out", sig)
+        envelope["signature"] = base64.b64encode(sig.read_bytes()).decode()
+        mfile.write_text(json.dumps(envelope))
         b.git(checkout, "commit", "-am", "Lab key")
         b.git(checkout, "push", remote(b.SITE), "HEAD:main")
 
@@ -124,3 +133,22 @@ class BetaTest(unittest.TestCase):
                 b.git(root, "--git-dir", remote(b.SITE), "rev-parse", "main"),
                 b.git(stage / b.SITE, "rev-parse", "HEAD"),
             )
+
+            app = root / b.APP
+            b.git(root, "clone", "-q", str(workspace / b.APP), str(app))
+            b.git(app, "switch", "-c", b.BRANCH)
+            with (app / "web_remote/style.css").open("a") as out:
+                out.write("\n/* local */\n")
+            b.git(app, "commit", "-am", "Safari")
+            webstage = root / "webstage"
+            webstage.mkdir()
+            with patch.object(b, "validate_site"):
+                b.process(config, b.APP, b.git(app, "rev-parse", "HEAD"), webstage)
+            from update import bundle
+            feed = webstage / b.SITE / "public/updates/beta"
+            m = bundle.authenticate((feed / "manifest.json").read_bytes(), pub, "beta")
+            self.assertEqual(m["parts"], ["os", "web"])
+            self.assertEqual(m["files"]["tv/launcher.py"], b.sha(src / "launcher.py"))
+            self.assertIn("server/afterhours/static/play.js", m["files"])
+            self.assertEqual(m["files"]["server/web_remote/style.css"], b.sha(app / "web_remote/style.css"))
+            self.assertFalse((root / "Adega.counter").exists())

@@ -55,3 +55,14 @@ Se a verificação posterior ao envio para main falhar, verifica a Vercel e os m
 ```
 
 Desativa os hooks e o sinal de autorização para novos envios. Um envio já iniciado pode terminar. As credenciais cifradas permanecem no perfil. Para as remover, elimina apenas os ficheiros .dpapi dessa pasta depois de os trabalhos terminarem. Mantém os contadores. Para parar a instalação automática no Acer, escolhe Apenas verificar no Remote.
+
+## Remote Web e After Hours no Safari
+
+Em beta/sofa, os ficheiros estáticos de web_remote/ e afterhours/static/ no Adega acionam a validação de serviços e a distribuição pelo agente do Acer. Os dois sites continuam locais. Reabre o Safari após a instalação. Alterações à API ou ao motor exigem uma publicação coordenada manual. Um commit apenas web não reserva números Android. Se incluir também a aplicação, os dois fluxos precisam de passar antes do envio conjunto. Aguarda a conclusão antes de outro commit, pois uma revisão ultrapassada é cancelada.
+
+A Beta acumula OS e Web a partir do último pacote assinado válido. Se o manifesto anterior expirou ou inclui componentes adicionais, prepara uma nova base OS e Web manualmente antes de retomar. Para atualizar um publicador já instalado, sem trabalhos em curso e com ambas as branches beta/sofa selecionadas, executa na pasta dos três projetos:
+
+    .\Adega\tools\commit-beta\Install.ps1 -Disable
+    .\Adega\tools\commit-beta\Install.ps1 -EnableBeta -ReuseCredentials
+
+O parâmetro -Automatic de Acer.ps1 confirma a Beta, solicita o modo automático e prepara a RC10 se necessário. Não pede instalação imediata. A deteção dos comandos refere-se aos dispositivos js visíveis por SSH, não confirma acesso do kiosk.
