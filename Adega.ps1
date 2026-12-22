@@ -10,8 +10,8 @@ $os="$parent/ADEGA-OS"
 $site="$parent/Adega-Website"
 $tools="$app/tools/windows"
 $out="$HOME/Adega-Releases"
-$pub='C:\ADEGA-Keys\system9.pub'
-$pin='3e7daee0d54f5b5b3cfc0a45608112023d62f00615139a44daa5ddfa1ab1fcec'
+$pub='C:\ADEGA-Keys\system10.pub'
+$pin='bed5289ed3d4c1d19d022733b8078c82eee99433d13a1de4decf2ff22dba3c58'
 $branch='feature/adega-rc9-1-distribution'
 function Confirm-Adega([string]$phrase){
     if((Read-Host "Escreve $phrase para confirmar") -cne $phrase){throw 'Cancelado'}
@@ -93,7 +93,7 @@ try{
             python -B -m update.bundle $os $site $folder --parts $Parts --version $Version --sequence $Sequence --notes $Notes --channel $channel
             if($channel -eq 'development'){break}
             if((Get-FileHash $pub).Hash -ne $pin){throw 'Chave pública inesperada'}
-            & "$tools/Publish-AdegaSystem.ps1" -Folder $folder -OutputDirectory "$site/public/updates" -Key 'C:\ADEGA-Keys\system9.pem' -PublicKey $pub
+            & "$tools/Publish-AdegaSystem.ps1" -Folder $folder -OutputDirectory "$site/public/updates" -Key 'C:\ADEGA-Keys\system10.pem' -PublicKey $pub
             if(!(Test-Path "$site/release-public.pem")){Copy-Item $pub "$site/release-public.pem"}
             python -B "$site/scripts/feed.py" --base HEAD
             break
@@ -118,7 +118,7 @@ try{
                 python -B scripts/feed.py --live
                 break
             }
-            if((git branch --show-current) -ne $branch){throw 'Publicação de revisão apenas na branch RC9.1'}
+            if((git branch --show-current) -ne 'fix/system10-rotation'){throw 'Publicação de revisão apenas na branch fix/system10-rotation'}
             if(git diff --cached --name-only){throw 'Existem alterações já preparadas'}
             python -B scripts/feed.py --base HEAD
             python -B scripts/verify_release.py
@@ -136,7 +136,7 @@ try{
             Confirm-Adega 'REVER'
             git commit -m 'Prepare approved distribution for review'
             python -B scripts/verify_release.py --base HEAD~1
-            git push origin "HEAD:refs/heads/$branch"
+            git push origin "HEAD:refs/heads/fix/system10-rotation"
             Write-Host 'Candidato enviado para revisão. Produção separada.'
             break
         }

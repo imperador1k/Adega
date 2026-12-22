@@ -57,7 +57,7 @@ def migrate(action):
     require(os.getuid()==pwd.getpwnam('imperador1k').pw_uid!=0)
     os.umask(0o077)
     require(action in ('check','install','rollback','verify'))
-    require(hashlib.sha256((root/'release.pem').read_bytes()).hexdigest()=='3e7daee0d54f5b5b3cfc0a45608112023d62f00615139a44daa5ddfa1ab1fcec')
+    require(hashlib.sha256((root/'release.pem').read_bytes()).hexdigest()=='bed5289ed3d4c1d19d022733b8078c82eee99433d13a1de4decf2ff22dba3c58')
     require(json.loads((root/'config.json').read_bytes())['origin']=='https://adega-site-kappa.vercel.app/updates')
     paths={code/'update'/k:tuple(map(base64.b64decode,v)) for k,v in PAYLOAD.items()}
     for path,(old,new) in paths.items():
