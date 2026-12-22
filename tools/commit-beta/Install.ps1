@@ -1,5 +1,5 @@
 #requires -Version 7.4
-param([switch]$EnableBeta,[switch]$Disable,[switch]$SeparateKeyPassword)
+param([switch]$EnableBeta,[switch]$Disable,[switch]$SeparateKeyPassword,[switch]$ReuseCredentials)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 if (!$IsWindows) {throw 'Requer Windows e DPAPI'}
@@ -64,10 +64,16 @@ function Save-AdegaSecret($id,$message){
     $secret | ConvertFrom-SecureString | Set-Content "$homeDir/$id.dpapi" -NoNewline
     $secret.Dispose()
 }
-Save-AdegaSecret os 'Frase da system10.pem'
-Save-AdegaSecret android 'Palavra-passe do keystore Android'
-if($SeparateKeyPassword){Save-AdegaSecret androidKey 'Palavra-passe do alias Android'}
-else {Copy-Item "$homeDir/android.dpapi" "$homeDir/androidKey.dpapi"}
+if ($ReuseCredentials) {
+    foreach ($id in 'os','android','androidKey') {
+        if (!(Test-Path "$homeDir/$id.dpapi" -PathType Leaf)) { throw 'Faltam credenciais locais. Repete sem -ReuseCredentials.' }
+    }
+} else {
+    Save-AdegaSecret os 'Frase da system10.pem'
+    Save-AdegaSecret android 'Palavra-passe do keystore Android'
+    if($SeparateKeyPassword){Save-AdegaSecret androidKey 'Palavra-passe do alias Android'}
+    else {Copy-Item "$homeDir/android.dpapi" "$homeDir/androidKey.dpapi"}
+}
 & "$homeDir/Sign.ps1" os "$keys/system10.pub" "$homeDir/probe.sig"
 & $openssl pkeyutl -verify -pubin -inkey "$keys/system10.pub" -rawin -in "$keys/system10.pub" -sigfile "$homeDir/probe.sig"
 foreach($repo in $repos){

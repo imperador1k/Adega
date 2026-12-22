@@ -18,6 +18,8 @@ if ($Kind -eq 'os') {
 foreach($item in $params){$start.ArgumentList.Add($item)}
 $proc=[Diagnostics.Process]::Start($start)
 try {
+    # Git for Windows OpenSSL may treat CR in CRLF as part of the phrase.
+    $proc.StandardInput.NewLine = "`n"
     foreach ($id in $(if ($Kind -eq 'os') {'os'} else {'android';'androidKey'})) {
         $secret=Get-Content "$PSScriptRoot/$id.dpapi" -Raw | ConvertTo-SecureString
         try {
