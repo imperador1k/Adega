@@ -1,5 +1,5 @@
 #requires -Version 7.4
-param([Parameter(Mandatory)][string]$Acer)
+param([Parameter(Mandatory)][string]$Acer,[switch]$Automatic)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 if ($Acer -notmatch '^[a-zA-Z0-9][a-zA-Z0-9.-]*$') { throw 'Usa o IP ou o nome do Acer.' }
@@ -22,9 +22,15 @@ if [ "$(python -IB "$file" check)" != "bed5289ed3d4c1d19d022733b8078c82eee99433d
     python -IB "$file" install
 fi
 test "$(python -IB "$file" check)" = "bed5289ed3d4c1d19d022733b8078c82eee99433d13a1de4decf2ff22dba3c58"
+__AUTO__
 systemctl --user enable --now adega-update.timer
 systemctl --user is-active adega-update.timer
 systemctl --user list-timers adega-update.timer --no-pager
 '@
-$cmd=$cmd.Replace('__SCRIPT__',$payload).Replace('__HASH__',$sha).Replace("`r",'')
+$autoCommand=''
+if ($Automatic) {
+    $data=[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PSScriptRoot/acer_status.py"))
+    $autoCommand="printf '%s' '$data' | base64 -d | python -IB -"
+}
+$cmd=$cmd.Replace('__AUTO__',$autoCommand).Replace('__SCRIPT__',$payload).Replace('__HASH__',$sha).Replace("`r",'')
 ssh "imperador1k@$Acer" $cmd
